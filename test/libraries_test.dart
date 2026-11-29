@@ -29,7 +29,8 @@ class _TwoLibraries extends FakeLibrarySource {
 
   /// Far more than one page, which is the point.
   @override
-  Future<int> itemCount(String viewId, {bool groupCollections = false}) async => 1234;
+  Future<int> itemCount(String viewId, {bool groupCollections = false}) async =>
+      1234;
 
   /// Always a full page, as a large library answers.
   @override
@@ -42,11 +43,39 @@ class _TwoLibraries extends FakeLibrarySource {
     LibraryFilter filter = LibraryFilter.none,
     bool groupCollections = false,
   }) async => <ServerItem>[
-    for (var i = 0; i < limit; i++) ServerItem(id: '$i', title: 'Film $i'),
+    for (var i = startIndex; i < startIndex + limit; i++)
+      ServerItem(id: '$i', title: 'Film $i'),
   ];
 }
 
 /// Counts how often the grid is asked for.
+/// 150 films: one full page and half of a second.
+class _PagedLibrary extends _TwoLibraries {
+  _PagedLibrary();
+
+  /// Where each of the grid's own requests started. Home's "Recently added"
+  /// shelves ask too, but for a shorter list by date, and are not counted.
+  final starts = <int>[];
+
+  @override
+  Future<List<ServerItem>> items(
+    String viewId, {
+    int startIndex = 0,
+    int limit = 100,
+    ServerSort sort = ServerSort.name,
+    SortOrder? order,
+    LibraryFilter filter = LibraryFilter.none,
+    bool groupCollections = false,
+  }) async {
+    if (limit == libraryPageSize) starts.add(startIndex);
+    final end = (startIndex + limit).clamp(0, 150);
+    return <ServerItem>[
+      for (var i = startIndex; i < end; i++)
+        ServerItem(id: '$i', title: 'Film $i'),
+    ];
+  }
+}
+
 class _CountingLibraries extends _TwoLibraries {
   _CountingLibraries();
 
@@ -158,6 +187,28 @@ void main() {
       jsonDecode(prefs.getString('last_library_by_server')!),
       <String, String>{'p1': 'tv'},
     );
+  });
+
+  testWidgets('scrolling to the end loads the next page, then stops', (
+    tester,
+  ) async {
+    final source = _PagedLibrary();
+    await _openLibraries(tester, source: source);
+    // The first page once, not again as the saved sort and grouping land.
+    expect(source.starts, <int>[0]);
+
+    // Down past the hundredth film, which only a second page holds.
+    final grid = find.byType(GridView);
+    expect(grid, findsOneWidget);
+    for (var i = 0; i < 60; i++) {
+      await tester.drag(grid, const Offset(0, -800));
+      await tester.pumpAndSettle();
+    }
+
+    // Every film, not the first hundred.
+    expect(tester.widget<GridView>(grid).semanticChildCount, 150);
+    // Half a page means the end: no third request.
+    expect(source.starts, <int>[0, 100]);
   });
 
   group('the count in the title', () {

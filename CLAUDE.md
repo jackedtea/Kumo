@@ -1280,8 +1280,10 @@ whose `CollectionType` is `music` swaps its tabs for **Albums · Artists · Song
 Genres** (`_LibraryTab.forKind`), and `lib/features/music/` holds those listings and the
 album and artist screens.
 
-- **These listings page, the film grid does not.** `MusicListingView` asks for one
-  `musicPageProvider` page after another as it scrolls. **Random is one page only**, because
+- **These listings page, and so does the film grid** (since 2026-11-29: it used to stop
+  at the first 100). `MusicListingView` asks for one `musicPageProvider` page after
+  another as it scrolls; the library grid does the same with `libraryItemsProvider`
+  keyed by `(query, page)`. **Random is one page only**, because
   the server deals a new order per request and a second page would repeat and skip.
 - **A genre tile opens `?browse=musicAlbums`**, not `collection`: the collection grid asks for
   films and would come back empty.

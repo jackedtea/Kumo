@@ -112,6 +112,11 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
   /// What the user picked on this visit, which wins over what was saved.
   LibraryOrdering? _chosenOrdering;
 
+  /// How many pages of the grid are wanted so far, and the query they were
+  /// wanted for: a new sort or filter starts again from the first page.
+  int _pages = 1;
+  LibraryQuery? _pagedQuery;
+
   static const _defaultOrdering = LibraryOrdering(ServerSort.name);
 
   /// Only a library's own grid keeps its sort: a box set or a playlist
@@ -344,12 +349,13 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
                         viewId,
                         MusicListing.tracks,
                       ),
-                      _LibraryTab.suggestions => _collectionKind() == 'books'
-                          ? _BookSuggestionsTab(viewId: viewId)
-                          : _SuggestionsTab(
-                              viewId: viewId,
-                              kind: _collectionKind(),
-                            ),
+                      _LibraryTab.suggestions =>
+                        _collectionKind() == 'books'
+                            ? _BookSuggestionsTab(viewId: viewId)
+                            : _SuggestionsTab(
+                                viewId: viewId,
+                                kind: _collectionKind(),
+                              ),
                       _LibraryTab.upcoming => _UpcomingTab(viewId: viewId),
                       _LibraryTab.genres => _GenresTab(
                         viewId: viewId,
@@ -371,10 +377,13 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
   ///
   /// The narrowing is the server's, not this screen's: a page holds a hundred
   /// of however many the library has, and filtering those would hide nothing
-  /// past the hundredth while claiming to have filtered a library.
-  AsyncValue<List<ServerItem>> _gridRequest(String? viewId) {
+  /// past the hundredth while claiming to have filtered a library. Further
+  /// pages are asked for as the grid is scrolled ([_loadMore]).
+  _GridPages _gridRequest(String? viewId) {
     if (viewId == null) {
-      return const AsyncValue<List<ServerItem>>.data(<ServerItem>[]);
+      return const _GridPages(
+        AsyncValue<List<ServerItem>>.data(<ServerItem>[]),
+      );
     }
 
     // Only a library groups: a box set's own grid is what the grouping opens.
@@ -383,7 +392,7 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
       // again by the saved sort.
       final saved = ref.watch(librarySortProvider(widget.viewId!));
       if (!saved.hasValue && _chosenOrdering == null) {
-        return const AsyncValue<List<ServerItem>>.loading();
+        return const _GridPages(AsyncValue<List<ServerItem>>.loading());
       }
     }
 
@@ -392,22 +401,65 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
       final grouping = ref.watch(collectionGroupingProvider(viewId));
       // Waited for, or a library that groups would draw every film first.
       if (!grouping.hasValue) {
-        return const AsyncValue<List<ServerItem>>.loading();
+        return const _GridPages(AsyncValue<List<ServerItem>>.loading());
       }
       group = grouping.requireValue;
     }
 
-    return ref.watch(
-      libraryItemsProvider(
-        LibraryQuery(
-          viewId,
-          _ordering.sort,
-          order: _ordering.order,
-          filter: _filter,
-          groupCollections: group,
-        ),
-      ),
+    final query = LibraryQuery(
+      viewId,
+      _ordering.sort,
+      order: _ordering.order,
+      filter: _filter,
+      groupCollections: group,
     );
+    if (query != _pagedQuery) {
+      _pagedQuery = query;
+      _pages = 1;
+    }
+
+    // A page at a time, as the grid is scrolled: one request for the whole of
+    // a library of thousands would hold the grid empty until all of it came.
+    final items = <ServerItem>[];
+    for (var page = 0; page < _pages; page++) {
+      final request = ref.watch(
+        libraryItemsProvider((query: query, page: page)),
+      );
+      final value = request.value;
+      if (value == null) {
+        // The first page decides what the grid shows; a later one only
+        // whether more is on its way.
+        if (page == 0) {
+          return _GridPages(request);
+        }
+        return _GridPages(
+          AsyncValue<List<ServerItem>>.data(items),
+          more: true,
+          loadingMore: request.isLoading,
+          failed: request.hasError,
+          wanted: _pages,
+        );
+      }
+      items.addAll(value);
+      // Random is one page only: the server deals a new order per request,
+      // so a second page would repeat some of the first and skip others.
+      if (value.length < libraryPageSize || query.sort == ServerSort.random) {
+        return _GridPages(AsyncValue<List<ServerItem>>.data(items));
+      }
+    }
+    return _GridPages(
+      AsyncValue<List<ServerItem>>.data(items),
+      more: true,
+      wanted: _pages,
+    );
+  }
+
+  /// Asks for the next page, unless one is already on its way or failed.
+  void _loadMore(_GridPages grid) {
+    // Several scroll ticks can land before the rebuild; only the first of
+    // them asks for a page.
+    if (!grid.canLoadMore || grid.wanted != _pages) return;
+    setState(() => _pages++);
   }
 
   /// What the title says under the library's name, or null to say nothing.
@@ -452,10 +504,10 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
       return total == null ? null : l10n.itemCount(total);
     }
 
-    final request = _gridRequest(viewId);
-    final items = request.value;
+    final grid = _gridRequest(viewId);
+    final items = grid.request.value;
     if (items == null) return null;
-    if (items.length >= libraryPageSize) {
+    if (grid.more) {
       return l10n.itemCountAtLeast(items.length);
     }
     // "12 unwatched" only while that is the whole of the narrowing. With a
@@ -471,7 +523,8 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
   /// [viewId] is null only for the route opened with no library behind it,
   /// which still draws the chips and a count of zero.
   Widget _mainTab(String? viewId) {
-    final request = _gridRequest(viewId);
+    final grid = _gridRequest(viewId);
+    final request = grid.request;
     final items = request.value ?? const <ServerItem>[];
 
     return Column(
@@ -488,6 +541,8 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
           child: PosterGrid(
             items: items,
             loading: request.isLoading && items.isEmpty,
+            loadingMore: grid.loadingMore,
+            onNearEnd: grid.canLoadMore ? () => _loadMore(grid) : null,
             onTap: (item) => openServerItem(context, item),
           ),
         ),
@@ -1142,6 +1197,8 @@ class PosterGrid extends ConsumerStatefulWidget {
     required this.items,
     required this.onTap,
     this.loading = false,
+    this.loadingMore = false,
+    this.onNearEnd,
     this.emptyText,
     this.itemMenu = true,
   });
@@ -1149,6 +1206,13 @@ class PosterGrid extends ConsumerStatefulWidget {
   final List<ServerItem> items;
   final ValueChanged<ServerItem> onTap;
   final bool loading;
+
+  /// A further page is on its way; drawn as a bar along the grid's foot.
+  final bool loadingMore;
+
+  /// Called as the grid is scrolled near its end, for a grid that pages.
+  /// Null when there is nothing more to ask for.
+  final VoidCallback? onNearEnd;
 
   /// Shown when the list is empty and the request has settled. Null draws
   /// nothing, which is what the main grid wants — its count strip above
@@ -1202,6 +1266,31 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
       item,
       position: position,
       onSelect: () => _toggle(item),
+    );
+  }
+
+  /// The grid, asking for its next page as it nears the end.
+  Widget _paged(Widget grid) {
+    final onNearEnd = widget.onNearEnd;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (onNearEnd != null &&
+            notification.depth == 0 &&
+            notification.metrics.extentAfter < 800) {
+          onNearEnd();
+        }
+        return false;
+      },
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(child: grid),
+          if (widget.loadingMore)
+            const Align(
+              alignment: Alignment.bottomCenter,
+              child: LinearProgressIndicator(),
+            ),
+        ],
+      ),
     );
   }
 
@@ -1289,7 +1378,8 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
       },
     );
 
-    if (!_selecting) return grid;
+    final paged = _paged(grid);
+    if (!_selecting) return paged;
 
     // Back leaves the selection before it leaves the screen.
     return PopScope(
@@ -1299,7 +1389,7 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
       },
       child: Column(
         children: <Widget>[
-          Expanded(child: grid),
+          Expanded(child: paged),
           SelectionBar(
             count: _selectedItems.length,
             onClear: _clear,
@@ -1371,7 +1461,6 @@ class _SelectableTile extends StatelessWidget {
     );
   }
 }
-
 
 /// A centred sentence where a grid would be — an empty tab explains itself
 /// rather than showing blank space the user reads as a failure.
@@ -1823,4 +1912,34 @@ class _ActiveFilters extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The grid's pages so far: what to draw, and whether more is to come.
+@immutable
+class _GridPages {
+  const _GridPages(
+    this.request, {
+    this.more = false,
+    this.loadingMore = false,
+    this.failed = false,
+    this.wanted = 1,
+  });
+
+  /// How many pages were wanted when this was read.
+  final int wanted;
+
+  /// The first page's state while it is the only one, then every page joined.
+  final AsyncValue<List<ServerItem>> request;
+
+  /// The last page fetched was full, so the library may hold more.
+  final bool more;
+
+  /// A page past the first is in flight.
+  final bool loadingMore;
+
+  /// A page past the first failed; it is not asked for again on every scroll
+  /// tick, and Refresh is the way back.
+  final bool failed;
+
+  bool get canLoadMore => more && !loadingMore && !failed && request.hasValue;
 }

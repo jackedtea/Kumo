@@ -107,7 +107,8 @@ class LibraryQuery {
       other.groupCollections == groupCollections;
 
   @override
-  int get hashCode => Object.hash(viewId, sort, order, filter, groupCollections);
+  int get hashCode =>
+      Object.hash(viewId, sort, order, filter, groupCollections);
 }
 
 /// One page of a library.
@@ -116,19 +117,27 @@ class LibraryQuery {
 /// part of what matches.
 const libraryPageSize = 100;
 
+/// Which page of which library query.
+typedef LibraryPageKey = ({LibraryQuery query, int page});
+
+/// One page of a library's grid. A provider per page, as with
+/// [musicPageProvider], so the grid fetches the next page as it is scrolled
+/// rather than stopping at the hundredth item.
 final libraryItemsProvider =
-    FutureProvider.family<List<ServerItem>, LibraryQuery>((ref, query) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerItem>[];
-  return source.items(
-    query.viewId,
-    limit: libraryPageSize,
-    sort: query.sort,
-    order: query.order,
-    filter: query.filter,
-    groupCollections: query.groupCollections,
-  );
-});
+    FutureProvider.family<List<ServerItem>, LibraryPageKey>((ref, key) async {
+      final source = ref.watch(activeServerProvider);
+      if (source == null) return const <ServerItem>[];
+      final query = key.query;
+      return source.items(
+        query.viewId,
+        startIndex: key.page * libraryPageSize,
+        limit: libraryPageSize,
+        sort: query.sort,
+        order: query.order,
+        filter: query.filter,
+        groupCollections: query.groupCollections,
+      );
+    });
 
 /// Whether one library's grid groups its films into their collections.
 ///
@@ -137,11 +146,12 @@ final libraryItemsProvider =
 /// The sort a library's grid was last left on, kept per library in the
 /// server's `DisplayPreferences` for this client — as Jellyfin's web client
 /// keeps its own. Null where nothing was saved, or the server will not say.
-final librarySortProvider = AsyncNotifierProvider.family<
-  LibrarySortController,
-  ({ServerSort sort, SortOrder? order})?,
-  String
->(LibrarySortController.new);
+final librarySortProvider =
+    AsyncNotifierProvider.family<
+      LibrarySortController,
+      ({ServerSort sort, SortOrder? order})?,
+      String
+    >(LibrarySortController.new);
 
 class LibrarySortController
     extends AsyncNotifier<({ServerSort sort, SortOrder? order})?> {
@@ -167,9 +177,10 @@ class LibrarySortController
     if (source == null) return;
     final previous = state.value;
 
-    state = AsyncValue<({ServerSort sort, SortOrder? order})?>.data(
-      (sort: sort, order: order),
-    );
+    state = AsyncValue<({ServerSort sort, SortOrder? order})?>.data((
+      sort: sort,
+      order: order,
+    ));
     try {
       await source.setLibrarySort(viewId, sort, order);
     } on ServerException {
@@ -181,8 +192,8 @@ class LibrarySortController
 
 final collectionGroupingProvider =
     AsyncNotifierProvider.family<CollectionGrouping, bool, String>(
-  CollectionGrouping.new,
-);
+      CollectionGrouping.new,
+    );
 
 class CollectionGrouping extends AsyncNotifier<bool> {
   CollectionGrouping(this.viewId);
@@ -219,8 +230,10 @@ class CollectionGrouping extends AsyncNotifier<bool> {
 }
 
 /// How many posters a library's grid holds with its collections grouped.
-final libraryGroupedCountProvider =
-    FutureProvider.family<int?, String>((ref, viewId) async {
+final libraryGroupedCountProvider = FutureProvider.family<int?, String>((
+  ref,
+  viewId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return null;
   try {
@@ -237,10 +250,10 @@ final libraryGroupedCountProvider =
 /// draws, and a library the user never filters never costs it.
 final libraryFilterOptionsProvider =
     FutureProvider.family<LibraryFilterOptions, String>((ref, viewId) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return LibraryFilterOptions.empty;
-  return source.filterOptions(viewId);
-});
+      final source = ref.watch(activeServerProvider);
+      if (source == null) return LibraryFilterOptions.empty;
+      return source.filterOptions(viewId);
+    });
 
 final serverViewsProvider = FutureProvider<List<LibraryView>>((ref) async {
   final source = ref.watch(activeServerProvider);
@@ -313,11 +326,11 @@ final homeResumeBooksProvider = FutureProvider<List<ServerItem>>((ref) async {
 /// Books part-way through inside one books library, for its Suggestions tab.
 final resumeBooksInViewProvider =
     FutureProvider.family<List<ServerItem>, String>((ref, viewId) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerItem>[];
-  ref.watch(playbackStopsProvider);
-  return source.resumableBooks(limit: 20, viewId: viewId);
-});
+      final source = ref.watch(activeServerProvider);
+      if (source == null) return const <ServerItem>[];
+      ref.watch(playbackStopsProvider);
+      return source.resumableBooks(limit: 20, viewId: viewId);
+    });
 
 /// The libraries hidden from Home's "Recently added" rows.
 ///
@@ -326,8 +339,8 @@ final resumeBooksInViewProvider =
 /// and a second device signed in as the same user agrees with both.
 final homeExcludesProvider =
     AsyncNotifierProvider<HomeExcludesController, Set<String>>(
-  HomeExcludesController.new,
-);
+      HomeExcludesController.new,
+    );
 
 class HomeExcludesController extends AsyncNotifier<Set<String>> {
   @override
@@ -361,8 +374,10 @@ class HomeExcludesController extends AsyncNotifier<Set<String>> {
 }
 
 /// The newest additions inside one library, for the filtered shelf.
-final latestInViewProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, viewId) async {
+final latestInViewProvider = FutureProvider.family<List<ServerItem>, String>((
+  ref,
+  viewId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return const <ServerItem>[];
 
@@ -398,10 +413,10 @@ final homeRecentMusicProvider = FutureProvider<List<ServerItem>>((ref) async {
 /// The box sets one library feeds.
 final libraryCollectionsProvider =
     FutureProvider.family<List<ServerItem>, String>((ref, viewId) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerItem>[];
-  return source.collections(viewId);
-});
+      final source = ref.watch(activeServerProvider);
+      if (source == null) return const <ServerItem>[];
+      return source.collections(viewId);
+    });
 
 /// The server's own recommendation rows for one library.
 ///
@@ -410,14 +425,16 @@ final libraryCollectionsProvider =
 /// from Next up and Recently added instead.
 final librarySuggestionsProvider =
     FutureProvider.family<List<ServerShelf>, String>((ref, viewId) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerShelf>[];
-  return source.suggestions(viewId);
-});
+      final source = ref.watch(activeServerProvider);
+      if (source == null) return const <ServerShelf>[];
+      return source.suggestions(viewId);
+    });
 
 /// What the user was watching *inside one library*.
-final resumeInViewProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, viewId) async {
+final resumeInViewProvider = FutureProvider.family<List<ServerItem>, String>((
+  ref,
+  viewId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return const <ServerItem>[];
   ref.watch(playbackStopsProvider);
@@ -425,8 +442,10 @@ final resumeInViewProvider =
 });
 
 /// The next unwatched episode of each series in progress in one library.
-final nextUpInViewProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, viewId) async {
+final nextUpInViewProvider = FutureProvider.family<List<ServerItem>, String>((
+  ref,
+  viewId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return const <ServerItem>[];
   ref.watch(playbackStopsProvider);
@@ -445,8 +464,10 @@ final serverPlaylistsProvider = FutureProvider<List<ServerItem>>((ref) async {
 });
 
 /// What is inside one playlist, in the order it was put there.
-final playlistItemsProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, playlistId) async {
+final playlistItemsProvider = FutureProvider.family<List<ServerItem>, String>((
+  ref,
+  playlistId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return const <ServerItem>[];
   return source.playlistItems(playlistId);
@@ -457,28 +478,31 @@ final playlistItemsProvider =
 /// A request per kind, as Jellyfin's own web client asks: one mixed list
 /// under a single limit lets a long-running show's episodes crowd out every
 /// film with the same word in its title.
-final searchItemsProvider = FutureProvider.family<List<ServerItem>,
-    ({String query, ServerItemKind kind})>((ref, key) async {
-  final source = ref.watch(connectedServerProvider);
-  final query = key.query.trim();
-  if (source == null || query.isEmpty) return const <ServerItem>[];
+final searchItemsProvider =
+    FutureProvider.family<
+      List<ServerItem>,
+      ({String query, ServerItemKind kind})
+    >((ref, key) async {
+      final source = ref.watch(connectedServerProvider);
+      final query = key.query.trim();
+      if (source == null || query.isEmpty) return const <ServerItem>[];
 
-  // Three more requests on every search are not worth it for a server that
-  // holds no music.
-  if (key.kind.isMusic) {
-    final views = await ref.watch(serverViewsProvider.future);
-    if (!views.any((v) => v.kind == 'music')) return const <ServerItem>[];
-  }
-  return source.search(query, limit: 24, kinds: <ServerItemKind>{key.kind});
-});
+      // Three more requests on every search are not worth it for a server that
+      // holds no music.
+      if (key.kind.isMusic) {
+        final views = await ref.watch(serverViewsProvider.future);
+        if (!views.any((v) => v.kind == 'music')) return const <ServerItem>[];
+      }
+      return source.search(query, limit: 24, kinds: <ServerItemKind>{key.kind});
+    });
 
 /// One section of the Favorites page: what is starred, of one kind.
 final favouriteItemsProvider =
     FutureProvider.family<List<ServerItem>, ServerItemKind>((ref, kind) async {
-  final source = ref.watch(connectedServerProvider);
-  if (source == null) return const <ServerItem>[];
-  return source.favouriteItems(kinds: <ServerItemKind>{kind});
-});
+      final source = ref.watch(connectedServerProvider);
+      if (source == null) return const <ServerItem>[];
+      return source.favouriteItems(kinds: <ServerItemKind>{kind});
+    });
 
 /// The people the user has starred.
 final favouritePeopleProvider = FutureProvider<List<ServerPerson>>((ref) async {
@@ -499,24 +523,28 @@ final homeFavouritesProvider = FutureProvider<List<ServerItem>>((ref) async {
 });
 
 /// What is announced and not yet out in one TV library.
-final libraryUpcomingProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, viewId) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerItem>[];
-  return source.upcoming(viewId);
-});
+final libraryUpcomingProvider = FutureProvider.family<List<ServerItem>, String>(
+  (ref, viewId) async {
+    final source = ref.watch(activeServerProvider);
+    if (source == null) return const <ServerItem>[];
+    return source.upcoming(viewId);
+  },
+);
 
 /// The genres one library's items carry.
-final libraryGenresProvider =
-    FutureProvider.family<List<LibraryGenre>, String>((ref, viewId) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <LibraryGenre>[];
-  return source.genres(viewId);
-});
+final libraryGenresProvider = FutureProvider.family<List<LibraryGenre>, String>(
+  (ref, viewId) async {
+    final source = ref.watch(activeServerProvider);
+    if (source == null) return const <LibraryGenre>[];
+    return source.genres(viewId);
+  },
+);
 
 /// The People section of the search screen.
-final searchPeopleProvider =
-    FutureProvider.family<List<ServerPerson>, String>((ref, query) async {
+final searchPeopleProvider = FutureProvider.family<List<ServerPerson>, String>((
+  ref,
+  query,
+) async {
   final source = ref.watch(connectedServerProvider);
   final trimmed = query.trim();
   if (source == null || trimmed.isEmpty) return const <ServerPerson>[];
@@ -526,8 +554,10 @@ final searchPeopleProvider =
 /// One item, fetched for a detail screen.
 /// Dropped once no screen shows it, so opening an item always asks the server:
 /// its position and watched state change on other devices too.
-final serverItemProvider =
-    FutureProvider.autoDispose.family<ServerItem?, String>((ref, itemId) async {
+final serverItemProvider = FutureProvider.autoDispose.family<ServerItem?, String>((
+  ref,
+  itemId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return null;
   // Playing it moved the position this answer carries. The detail screen stays
@@ -542,8 +572,10 @@ final serverItemProvider =
 /// Separate from [serverViewsProvider] because it is a separate request per
 /// library — cheap ones, `limit=0`, but the library tiles must draw before
 /// they land rather than waiting on four round trips.
-final libraryItemCountProvider =
-    FutureProvider.family<int?, String>((ref, viewId) async {
+final libraryItemCountProvider = FutureProvider.family<int?, String>((
+  ref,
+  viewId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return null;
   try {
@@ -567,38 +599,43 @@ typedef MusicPageKey = ({LibraryQuery query, MusicListing listing, int page});
 ///
 /// A provider per page rather than one growing list, so a page already fetched
 /// survives a tab change and a refresh reaches every page on screen.
-final musicPageProvider =
-    FutureProvider.family<List<ServerItem>, MusicPageKey>((ref, key) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerItem>[];
-  return source.musicItems(
-    key.query.viewId,
-    key.listing,
-    startIndex: key.page * libraryPageSize,
-    limit: libraryPageSize,
-    sort: key.query.sort,
-    order: key.query.order,
-    filter: key.query.filter,
-  );
-});
+final musicPageProvider = FutureProvider.family<List<ServerItem>, MusicPageKey>(
+  (ref, key) async {
+    final source = ref.watch(activeServerProvider);
+    if (source == null) return const <ServerItem>[];
+    return source.musicItems(
+      key.query.viewId,
+      key.listing,
+      startIndex: key.page * libraryPageSize,
+      limit: libraryPageSize,
+      sort: key.query.sort,
+      order: key.query.order,
+      filter: key.query.filter,
+    );
+  },
+);
 
 /// How many albums, artists or songs one music library holds.
 final musicItemCountProvider =
-    FutureProvider.family<int?, ({String viewId, MusicListing listing})>(
-        (ref, key) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return null;
-  try {
-    return await source.musicItemCount(key.viewId, key.listing);
-  } on ServerException {
-    return null;
-  }
-});
+    FutureProvider.family<int?, ({String viewId, MusicListing listing})>((
+      ref,
+      key,
+    ) async {
+      final source = ref.watch(activeServerProvider);
+      if (source == null) return null;
+      try {
+        return await source.musicItemCount(key.viewId, key.listing);
+      } on ServerException {
+        return null;
+      }
+    });
 
 /// An album's tracks, in disc order. Not caught here: a track list that failed
 /// must not read as an album with nothing on it.
-final albumTracksProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, albumId) async {
+final albumTracksProvider = FutureProvider.family<List<ServerItem>, String>((
+  ref,
+  albumId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return const <ServerItem>[];
   return source.albumTracks(albumId);
@@ -609,19 +646,22 @@ const artistTopTrackLimit = 20;
 
 /// The sections of an artist's page. A failure costs its own section, the way
 /// a person's and a film's similar shelf do.
-final artistTopTracksProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, artistId) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerItem>[];
-  try {
-    return await source.artistTopTracks(artistId, limit: artistTopTrackLimit);
-  } on ServerException {
-    return const <ServerItem>[];
-  }
-});
+final artistTopTracksProvider = FutureProvider.family<List<ServerItem>, String>(
+  (ref, artistId) async {
+    final source = ref.watch(activeServerProvider);
+    if (source == null) return const <ServerItem>[];
+    try {
+      return await source.artistTopTracks(artistId, limit: artistTopTrackLimit);
+    } on ServerException {
+      return const <ServerItem>[];
+    }
+  },
+);
 
-final artistAlbumsProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, artistId) async {
+final artistAlbumsProvider = FutureProvider.family<List<ServerItem>, String>((
+  ref,
+  artistId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return const <ServerItem>[];
   try {
@@ -631,20 +671,23 @@ final artistAlbumsProvider =
   }
 });
 
-final artistAppearsOnProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, artistId) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerItem>[];
-  try {
-    return await source.artistAppearsOn(artistId);
-  } on ServerException {
-    return const <ServerItem>[];
-  }
-});
+final artistAppearsOnProvider = FutureProvider.family<List<ServerItem>, String>(
+  (ref, artistId) async {
+    final source = ref.watch(activeServerProvider);
+    if (source == null) return const <ServerItem>[];
+    try {
+      return await source.artistAppearsOn(artistId);
+    } on ServerException {
+      return const <ServerItem>[];
+    }
+  },
+);
 
 /// Everything one person appears in.
-final personItemsProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, personId) async {
+final personItemsProvider = FutureProvider.family<List<ServerItem>, String>((
+  ref,
+  personId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return const <ServerItem>[];
   try {
@@ -658,8 +701,10 @@ final personItemsProvider =
 ///
 /// A separate request from the item itself, so a server that has no `/Similar`
 /// route — or simply no opinion — costs the screen a shelf and nothing else.
-final similarItemsProvider =
-    FutureProvider.family<List<ServerItem>, String>((ref, itemId) async {
+final similarItemsProvider = FutureProvider.family<List<ServerItem>, String>((
+  ref,
+  itemId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return const <ServerItem>[];
   try {
@@ -675,16 +720,13 @@ final similarItemsProvider =
 /// Dropped with its screen for the same reason as [serverItemProvider]. Any
 /// stop refreshes it: a stop names an episode, not its series, and this only
 /// runs while a series is on screen.
-final seriesEpisodesProvider =
-    FutureProvider.autoDispose.family<List<ServerItem>, String>((
-      ref,
-      seriesId,
-    ) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerItem>[];
-  ref.watch(playbackStopsProvider);
-  return source.episodes(seriesId);
-});
+final seriesEpisodesProvider = FutureProvider.autoDispose
+    .family<List<ServerItem>, String>((ref, seriesId) async {
+      final source = ref.watch(activeServerProvider);
+      if (source == null) return const <ServerItem>[];
+      ref.watch(playbackStopsProvider);
+      return source.episodes(seriesId);
+    });
 
 /// Opens whatever [item] stands for.
 ///
@@ -830,8 +872,10 @@ Future<void> playServerItem(
 /// that has to open the file first. Asking costs a `PlaybackInfo` round trip
 /// and, on some servers, a transcode slot that is released when the session
 /// times out — so it is only requested by the screen that shows the pickers.
-final playbackInfoProvider =
-    FutureProvider.family<ServerPlayback?, String>((ref, itemId) async {
+final playbackInfoProvider = FutureProvider.family<ServerPlayback?, String>((
+  ref,
+  itemId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return null;
   try {
@@ -992,7 +1036,8 @@ LibraryItem libraryItemFrom(ServerItem item) {
 /// series or a season.
 double _tileProgress(ServerItem item) {
   final percent = item.playedPercentage;
-  if (item.kind == ServerItemKind.series || item.kind == ServerItemKind.season) {
+  if (item.kind == ServerItemKind.series ||
+      item.kind == ServerItemKind.season) {
     return percent == null ? 0 : (percent / 100).clamp(0.0, 1.0);
   }
   if (!item.isStarted) return 0;
@@ -1001,7 +1046,11 @@ double _tileProgress(ServerItem item) {
 
 /// The line under a library card's title: the year — a series' span of them
 /// once it has ended — and whether a series is still running.
-String cardCaption(ServerItem item, AppLocalizations l10n, LibraryCardInfo info) {
+String cardCaption(
+  ServerItem item,
+  AppLocalizations l10n,
+  LibraryCardInfo info,
+) {
   // Who wrote it says more about a book than when: a shelf of one author's
   // novels is told apart by their titles, a shelf of many by the names.
   if (item.kind.isBook) {
@@ -1034,9 +1083,7 @@ String? cardCount(ServerItem item, AppLocalizations l10n) {
     _ => null,
   };
   if (n == null || n <= 0) return null;
-  return item.kind == ServerItemKind.series
-      ? l10n.episodeCountShort(n)
-      : '$n';
+  return item.kind == ServerItemKind.series ? l10n.episodeCountShort(n) : '$n';
 }
 
 /// A card on the Continue-watching or Next-up shelf.
