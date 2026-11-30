@@ -555,7 +555,6 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
               ),
               if (viewId != null && _byName)
                 LetterIndexBar(
-                  bottomClearance: _fabClearance(context),
                   onLetter: (letter) => setState(() => _jumpLetter = letter),
                 ),
             ],
@@ -594,7 +593,6 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
               ),
               if (_byName)
                 LetterIndexBar(
-                  bottomClearance: _fabClearance(context),
                   onLetter: (letter) => setState(
                     () => _musicJump = (letter: letter, serial: _jumps++),
                   ),
@@ -714,18 +712,36 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
             child: const Icon(Icons.search_rounded),
           );
 
-    if (filter == null) return search;
-    if (search == null) return filter;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        search,
-        SizedBox(height: context.spacing.md),
-        filter,
-      ],
+    final Widget? buttons = filter == null || search == null
+        ? filter ?? search
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              search,
+              SizedBox(height: context.spacing.md),
+              filter,
+            ],
+          );
+    if (buttons == null || !_letterBarShown) return buttons;
+
+    // The letter strip runs the full height of the right edge, so the
+    // buttons step left to sit beside it rather than over its last letters.
+    return Padding(
+      padding: EdgeInsets.only(
+        right:
+            LetterIndexBar.footprint(context) +
+            context.spacing.sm -
+            kFloatingActionButtonMargin,
+      ),
+      child: buttons,
     );
   }
+
+  /// Whether the letter strip is beside the listing on screen: a grid or
+  /// music tab with a library behind it, sorted by name.
+  bool get _letterBarShown =>
+      _onGrid && widget.viewId != null && _byName;
 
   /// Whether the listing is sorted by name, the one order a letter strip
   /// can find its way around.
@@ -774,18 +790,6 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
         _reveal = (index: index, serial: (_reveal?.serial ?? 0) + 1);
       });
     });
-  }
-
-  /// How far the floating buttons reach up from the foot of the body, so the
-  /// letter bar beside the grid stops above them instead of under them.
-  double _fabClearance(BuildContext context) {
-    // M3's standard and small FAB sizes; Flutter exports no constant for them.
-    const fab = 56.0;
-    const smallFab = 40.0;
-    final inTab = widget.onSwitchLibrary != null;
-    return kFloatingActionButtonMargin +
-        fab +
-        (inTab ? 0 : smallFab + context.spacing.md);
   }
 
   Future<void> _pickOptions() async {

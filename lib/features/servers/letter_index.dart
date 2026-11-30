@@ -89,19 +89,17 @@ Future<void> revealKeyed(
 /// scrolls to the first title under that letter, and a drag runs down the
 /// strip scrolling as it goes, the way a phone's contacts list does.
 class LetterIndexBar extends StatefulWidget {
-  const LetterIndexBar({
-    super.key,
-    required this.onLetter,
-    this.bottomClearance = 0,
-  });
+  const LetterIndexBar({super.key, required this.onLetter});
 
   /// Called with the letter touched, and again each time a drag reaches
   /// another one.
   final ValueChanged<String> onLetter;
 
-  /// Room left free at the foot for the floating buttons over the same
-  /// corner, which would otherwise cover the last letters.
-  final double bottomClearance;
+  static const double _width = 28;
+
+  /// How much of the window's right edge the strip takes, its margin
+  /// included — what floating buttons over the same corner step left by.
+  static double footprint(BuildContext context) => _width + context.spacing.xs;
 
   @override
   State<LetterIndexBar> createState() => _LetterIndexBarState();
@@ -139,7 +137,7 @@ class _LetterIndexBarState extends State<LetterIndexBar> {
         0,
         spacing.xs,
         spacing.xs,
-        spacing.sm + widget.bottomClearance + context.systemBottomInset,
+        spacing.sm + context.systemBottomInset,
       ),
       child: Semantics(
         label: l10n.letterIndex,
@@ -150,7 +148,7 @@ class _LetterIndexBarState extends State<LetterIndexBar> {
             shape: const StadiumBorder(),
           ),
           child: SizedBox(
-            width: 28,
+            width: LetterIndexBar._width,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final height = constraints.maxHeight;
