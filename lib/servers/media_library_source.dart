@@ -56,6 +56,8 @@ class ServerItem {
     this.imageOwnerId,
     this.backdropTag,
     this.backdropOwnerId,
+    this.logoTag,
+    this.logoOwnerId,
     this.originalTitle,
     this.seriesId,
     this.seriesTitle,
@@ -129,6 +131,14 @@ class ServerItem {
   /// Which item [backdropTag] belongs to — an episode borrows its series'
   /// backdrop the same way it borrows the poster.
   final String? backdropOwnerId;
+
+  /// The title drawn as artwork — a transparent picture of the name in the
+  /// show's own lettering — where the server holds one. The detail header
+  /// draws it in place of the title text.
+  final String? logoTag;
+
+  /// Which item [logoTag] belongs to: an episode borrows its series' logo.
+  final String? logoOwnerId;
 
   /// The title in the language it was made in, where that is not [title].
   ///
@@ -1169,6 +1179,10 @@ abstract class MediaLibrarySource {
   /// none — which is common enough that every caller has to have a poster to
   /// fall back on.
   Uri? backdropUrl(ServerItem item, {int? maxWidth});
+
+  /// The title as artwork, or null where the server holds no logo — the
+  /// header then writes the title out.
+  Uri? logoUrl(ServerItem item, {int? maxWidth});
 
   /// A person's headshot, or null when the server holds none.
   Uri? personImageUrl(ServerPerson person, {int? maxWidth});

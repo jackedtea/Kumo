@@ -334,6 +334,9 @@ class FakeLibrarySource implements MediaLibrarySource {
   Uri? backdropUrl(ServerItem item, {int? maxWidth}) => null;
 
   @override
+  Uri? logoUrl(ServerItem item, {int? maxWidth}) => null;
+
+  @override
   Uri? personImageUrl(ServerPerson person, {int? maxWidth}) => null;
 
   @override

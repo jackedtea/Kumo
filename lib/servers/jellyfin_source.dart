@@ -994,6 +994,10 @@ class JellyfinSource implements MediaLibrarySource {
       backdropImageUrlFor(item, base: _base, maxWidth: maxWidth);
 
   @override
+  Uri? logoUrl(ServerItem item, {int? maxWidth}) =>
+      logoImageUrlFor(item, base: _base, maxWidth: maxWidth);
+
+  @override
   Uri? personImageUrl(ServerPerson person, {int? maxWidth}) =>
       personImageUrlFor(person, base: _base, maxWidth: maxWidth);
 

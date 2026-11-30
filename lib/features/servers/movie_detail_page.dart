@@ -104,6 +104,7 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage> {
                 maxWidth: compact ? 1000 : 1920,
               ),
               posterUrl: artUrlFor(ref, item, maxWidth: 400),
+              logoUrl: logoUrlFor(ref, item, maxWidth: compact ? 600 : 800),
               facts: _facts(item, movie),
               actionBar: compact
                   ? ItemActionIcons(

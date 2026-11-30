@@ -144,6 +144,8 @@ ServerItem serverItemFromJson(
     imageOwnerId: _imageOwnerId(json),
     backdropTag: _backdropImageTag(json),
     backdropOwnerId: _backdropOwnerId(json),
+    logoTag: _logoImageTag(json),
+    logoOwnerId: _logoOwnerId(json),
     originalTitle: (json['OriginalTitle'] as String?)?.trim().isNotEmpty ??
             false
         ? (json['OriginalTitle'] as String).trim()
@@ -469,6 +471,25 @@ String? _backdropOwnerId(Map<String, dynamic> json) {
     // guessed from the parent chain, which for an episode is the season and
     // not the series that holds the picture.
     return json['ParentBackdropItemId'] as String? ?? json['Id'] as String?;
+  }
+  return null;
+}
+
+/// `ImageTags.Logo`, or the parent's (`ParentLogoImageTag`) where the item
+/// has none of its own — an episode's logo is its series'.
+String? _logoImageTag(Map<String, dynamic> json) {
+  final tags = json['ImageTags'];
+  if (tags is Map && tags['Logo'] is String) return tags['Logo'] as String;
+  final parent = json['ParentLogoImageTag'];
+  return parent is String ? parent : null;
+}
+
+/// Which item the tag [_logoImageTag] found belongs to.
+String? _logoOwnerId(Map<String, dynamic> json) {
+  final tags = json['ImageTags'];
+  if (tags is Map && tags['Logo'] is String) return json['Id'] as String?;
+  if (json['ParentLogoImageTag'] is String) {
+    return json['ParentLogoItemId'] as String?;
   }
   return null;
 }
@@ -1117,6 +1138,35 @@ Uri? imageUrlFor(
   final owner = item.imageOwnerId ?? item.id;
 
   return _primaryImageUrl(base, owner, tag, maxWidth);
+}
+
+/// The title as artwork, or null when the item has no logo.
+///
+/// Asked for as PNG: a logo is a cut-out, and the server's default for a
+/// resized picture can be a format without the transparency it depends on.
+Uri? logoImageUrlFor(
+  ServerItem item, {
+  required Uri base,
+  int? maxWidth,
+}) {
+  final tag = item.logoTag;
+  final owner = item.logoOwnerId;
+  if (tag == null || tag.isEmpty || owner == null || owner.isEmpty) return null;
+
+  return base.replace(
+    pathSegments: <String>[
+      ...base.pathSegments.where((s) => s.isNotEmpty),
+      'Items',
+      owner,
+      'Images',
+      'Logo',
+    ],
+    queryParameters: <String, String>{
+      'tag': tag,
+      'format': 'Png',
+      if (maxWidth != null) 'maxWidth': '$maxWidth',
+    },
+  );
 }
 
 /// The wide artwork behind a detail header, or null when the item has none.

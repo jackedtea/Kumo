@@ -2705,9 +2705,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get videoTrack => 'Video';
 
   @override
-  String get firstAired => 'Khởi chiếu';
-
-  @override
   String get externalLinks => 'Liên kết';
 
   @override
@@ -2758,9 +2755,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String personBirthPlace(String place) {
     return 'Nơi sinh: $place';
   }
-
-  @override
-  String get episodeLength => 'Thời lượng tập';
 
   @override
   String get newPlaylist => 'Danh sách phát mới';
@@ -3012,13 +3006,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get moreLikeThis => 'Phim tương tự';
 
   @override
-  String get about => 'Giới thiệu';
-
-  @override
   String get studios => 'Hãng sản xuất';
-
-  @override
-  String get seriesStatus => 'Trạng thái';
 
   @override
   String get statusContinuing => 'Đang chiếu';
@@ -3178,14 +3166,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get filterParentalRatings => 'Phân loại độ tuổi';
 
   @override
-  String filterStartsWith(String letter) {
-    return 'Bắt đầu bằng $letter';
-  }
-
-  @override
-  String get letterIndex => 'Lọc theo chữ cái đầu';
-
-  @override
   String get filterTags => 'Thẻ';
 
   @override
@@ -3196,6 +3176,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get filterSearchClear => 'Xoá tìm kiếm';
+
+  @override
+  String filterStartsWith(String letter) {
+    return 'Bắt đầu bằng $letter';
+  }
+
+  @override
+  String get letterIndex => 'Lọc theo chữ cái đầu';
 
   @override
   String get filterPlayed => 'Đã xem';

@@ -2720,9 +2720,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoTrack => 'Video';
 
   @override
-  String get firstAired => 'First aired';
-
-  @override
   String get externalLinks => 'Links';
 
   @override
@@ -2773,9 +2770,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String personBirthPlace(String place) {
     return 'Birth place: $place';
   }
-
-  @override
-  String get episodeLength => 'Episode length';
 
   @override
   String get newPlaylist => 'New playlist';
@@ -3026,13 +3020,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreLikeThis => 'More like this';
 
   @override
-  String get about => 'About';
-
-  @override
   String get studios => 'Studio';
-
-  @override
-  String get seriesStatus => 'Status';
 
   @override
   String get statusContinuing => 'Continuing';
@@ -3193,14 +3181,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterParentalRatings => 'Parental ratings';
 
   @override
-  String filterStartsWith(String letter) {
-    return 'Starts with $letter';
-  }
-
-  @override
-  String get letterIndex => 'Filter by first letter';
-
-  @override
   String get filterTags => 'Tags';
 
   @override
@@ -3211,6 +3191,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterSearchClear => 'Clear search';
+
+  @override
+  String filterStartsWith(String letter) {
+    return 'Starts with $letter';
+  }
+
+  @override
+  String get letterIndex => 'Filter by first letter';
 
   @override
   String get filterPlayed => 'Watched';

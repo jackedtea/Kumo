@@ -1016,6 +1016,12 @@ Uri? backdropUrlFor(WidgetRef ref, ServerItem item, {int? maxWidth}) {
   return ref.watch(activeServerProvider)?.backdropUrl(item, maxWidth: maxWidth);
 }
 
+/// The title as artwork, or null where the server holds no logo — the header
+/// then writes the title out.
+Uri? logoUrlFor(WidgetRef ref, ServerItem item, {int? maxWidth}) {
+  return ref.watch(activeServerProvider)?.logoUrl(item, maxWidth: maxWidth);
+}
+
 /// A poster tile in a grid or a shelf.
 LibraryItem libraryItemFrom(ServerItem item) {
   return LibraryItem(

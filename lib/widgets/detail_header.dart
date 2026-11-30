@@ -4,7 +4,9 @@
 // See the LICENSE file at the app root for the full notice.
 
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -34,6 +36,7 @@ class DetailHeader extends StatelessWidget {
     this.facts = const <Widget>[],
     this.backdropUrl,
     this.posterUrl,
+    this.logoUrl,
     this.aside,
   });
 
@@ -59,6 +62,10 @@ class DetailHeader extends StatelessWidget {
   final Uri? backdropUrl;
 
   final Uri? posterUrl;
+
+  /// The title as artwork. Drawn in place of the [title] text where there is
+  /// one; null, or a picture that fails to load, writes the title out.
+  final Uri? logoUrl;
 
   /// What can be done to the item, drawn under the whole block.
   final Widget actionBar;
@@ -109,13 +116,19 @@ class DetailHeader extends StatelessWidget {
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: <Widget>[
-        Text(
-          title,
-          textAlign: textAlign,
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-          style: (wide ? texts.headlineMedium : texts.titleLarge)?.copyWith(
-            fontWeight: FontWeight.w700,
+        _TitleLogo(
+          url: logoUrl,
+          title: title,
+          maxHeight: wide ? 120 : 72,
+          alignment: wide ? Alignment.centerLeft : Alignment.center,
+          fallback: Text(
+            title,
+            textAlign: textAlign,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: (wide ? texts.headlineMedium : texts.titleLarge)?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         if (showsSecond) ...<Widget>[
@@ -366,6 +379,80 @@ class _Poster extends StatelessWidget {
             GradientArt(seed: seed),
             RemoteArt(url: artUrl),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The title as the show's own lettering, or [fallback] — the title written
+/// out — where there is no logo or it will not load.
+///
+/// A logo is a transparent cut-out made for some background its makers
+/// chose, very often white for a dark one, and here it sits on the page's
+/// surface in whichever theme is on. A soft halo in the opposite of the
+/// surface's tone, behind it, keeps a white logo legible on a light page and
+/// a black one on a dark page, and is barely there behind one that already
+/// contrasts. Logos also come in every shape from a long banner to nearly
+/// square, so the picture is fitted inside [maxHeight] and the column's
+/// width and never enlarged past its own size.
+class _TitleLogo extends StatelessWidget {
+  const _TitleLogo({
+    required this.url,
+    required this.title,
+    required this.maxHeight,
+    required this.alignment,
+    required this.fallback,
+  });
+
+  final Uri? url;
+  final String title;
+  final double maxHeight;
+  final Alignment alignment;
+  final Widget fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    final source = url;
+    if (source == null) return fallback;
+
+    final halo = context.colors.onSurface.withValues(alpha: 0.45);
+
+    // The title stays what a screen reader hears; the picture says nothing.
+    return Semantics(
+      label: title,
+      header: true,
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: CachedNetworkImage(
+          imageUrl: source.toString(),
+          fadeInDuration: const Duration(milliseconds: 180),
+          // The height the logo will take, held empty while it arrives, so
+          // the facts under it do not jump when it lands. A logo already in
+          // the cache skips this.
+          placeholder: (_, _) => SizedBox(height: maxHeight),
+          errorWidget: (_, _, _) => fallback,
+          imageBuilder: (context, image) {
+            Widget picture(Color? tint) => Image(
+              image: image,
+              fit: BoxFit.contain,
+              alignment: alignment,
+              color: tint,
+              colorBlendMode: tint == null ? null : BlendMode.srcIn,
+            );
+
+            return Stack(
+              alignment: alignment,
+              children: <Widget>[
+                ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                  child: picture(halo),
+                ),
+                picture(null),
+              ],
+            );
+          },
         ),
       ),
     );

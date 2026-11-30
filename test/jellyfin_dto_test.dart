@@ -314,6 +314,45 @@ void main() {
       expect(backdropImageUrlFor(item, base: _base), isNull);
     });
 
+    test('a logo is its own picture, asked for as PNG', () {
+      final item = serverItemFromJson(<String, dynamic>{
+        'Id': 's1',
+        'Type': 'Series',
+        'ImageTags': <String, dynamic>{'Primary': 'poster', 'Logo': 'mark'},
+      });
+
+      final url = logoImageUrlFor(item, base: _base, maxWidth: 600);
+      expect(url!.path, '/Items/s1/Images/Logo');
+      expect(url.queryParameters['tag'], 'mark');
+      // A cut-out: the resized copy must keep its transparency.
+      expect(url.queryParameters['format'], 'Png');
+      expect(url.queryParameters['maxWidth'], '600');
+    });
+
+    test('an episode borrows its series logo, named by the server', () {
+      final item = serverItemFromJson(<String, dynamic>{
+        'Id': 'e1',
+        'Type': 'Episode',
+        'ParentId': 'season1',
+        'ParentLogoImageTag': 'mark',
+        'ParentLogoItemId': 's1',
+      });
+
+      expect(
+        logoImageUrlFor(item, base: _base)!.path,
+        '/Items/s1/Images/Logo',
+      );
+    });
+
+    test('no logo means null, so the header writes the title out', () {
+      final item = serverItemFromJson(<String, dynamic>{
+        'Id': 'n1',
+        'ImageTags': <String, dynamic>{'Primary': 'poster'},
+      });
+
+      expect(logoImageUrlFor(item, base: _base), isNull);
+    });
+
     test('a reverse-proxy prefix is kept in the image URL', () {
       final item = serverItemFromJson(<String, dynamic>{
         'Id': 'a1',

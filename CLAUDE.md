@@ -348,12 +348,33 @@ Also open:
   and the glyph row (`ItemActionIcons`) instead of the scrolling chips.
   `episodeOf` takes (season, episode) — the page used to swap them.
 - **Series detail** adds the typical episode length and Continuing/Ended to
-  the header facts, and First aired / Episode length to About.
+  the header facts. **No About tab** (2026-11-30): the tabs are the seasons
+  alone, and what is about the series (Studios, cast, images, More like this,
+  links — `_SeriesInfo`) is the last item of every season's episode list; a
+  series with no episodes shows it alone. Status, First aired and Episode
+  length are not repeated there.
+- **The series opens on a chosen season** (`initialSeasonIndex`, pure,
+  `test/initial_season_test.dart`): the one with a part-watched episode
+  (specials too), else the first numbered season with an unwatched episode,
+  else the first numbered season. Specials sort first as season 0 and are
+  skipped otherwise. After the controller is made, `_revealSeasonTab` centres
+  that tab in the bar (its own horizontal position only — `Scrollable.ensureVisible`
+  would scroll the header too).
+- **Logo in place of the title** (series and movie `DetailHeader`, 2026-11-30):
+  `ImageTags.Logo` (or `ParentLogoImageTag` + `ParentLogoItemId` for an
+  episode) → `ServerItem.logoTag`/`logoOwnerId` → `logoImageUrlFor`, asked as
+  `format=Png` to keep the transparency. Only the detail fetch carries it:
+  listings limit `enableImageTypes` to Primary. `_TitleLogo` fits it inside
+  72 px (phone) / 120 px (wider) and the column's width, never enlarged, with
+  a blurred halo in `onSurface` behind it so a white logo reads on a light
+  page and a black one on a dark page. No logo, or one that fails, writes the
+  title out; the screen reader hears the title either way. The collapsed
+  toolbar keeps the text title. Not yet looked at against real logos.
 - **External links** (IMDb, TheMovieDb, TheTVDB, Trakt…): `ExternalUrls` on
   the detail fetch only (`_detailFields`), parsed to `ServerItem.links`
   keeping http(s) alone, drawn by `ExternalLinks` (`detail_sections.dart`)
   as chips opened with `url_launcher` — at the foot of the movie and episode
-  screens and of the series' About tab.
+  screens and of the series' info under its episodes.
 - **Person page** (`person_page.dart`): the person is an ordinary item, so
   `serverItemProvider(personId)` brings the photo, biography (`overview`),
   born (`premiereDate`), died (`endDate`, the full date — `endYear` cannot
@@ -365,7 +386,8 @@ Also open:
   width/height, sorted poster → backdrops → logo/thumb/banner/art/disc;
   chapter stills and profiles left out) drawn as a row at each picture's own
   shape — cut-outs (logo, art, disc) contained on a panel — on the movie
-  screen and the series' About tab, between cast and suggestions. A tap opens
+  screen and in the series' info under its episodes, between cast and
+  suggestions. A tap opens
   `showImageViewer`: full screen, swipe or arrows, pinch to zoom, the
   original size. Fewer than two pictures draws nothing.
 - **Mouse back/forward** (`app/mouse_navigation.dart`, wrapped in

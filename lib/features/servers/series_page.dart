@@ -6,7 +6,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/tokens.dart';
 import '../../core/models/library_models.dart';
@@ -44,6 +43,10 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
         with
         TickerProviderStateMixin {
   TabController? _tabs;
+
+  /// One key per season tab, so the tab bar can be scrolled to the one the
+  /// screen opens on.
+  final _seasonTabKeys = <int, GlobalKey>{};
 
   bool _overviewExpanded = false;
 
@@ -160,12 +163,46 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
   /// Rebuilt whenever the number of seasons changes, which is once: the
   /// episodes arrive after the first frame, and a controller made for zero
   /// tabs cannot drive the tabs that follow.
-  TabController _controllerFor(int seasons) {
+  ///
+  /// Opens on [initialIndex] — the first numbered season rather than the
+  /// specials, which sort first as season 0 but are rarely where anyone
+  /// starts watching.
+  TabController _controllerFor(int seasons, {int initialIndex = 0}) {
     final existing = _tabs;
     if (existing != null && existing.length == seasons) return existing;
 
     existing?.dispose();
-    return _tabs = TabController(length: seasons, vsync: this);
+    final controller = TabController(
+      length: seasons,
+      initialIndex: initialIndex.clamp(0, seasons - 1),
+      vsync: this,
+    );
+    if (controller.index > 0) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _revealSeasonTab(controller.index),
+      );
+    }
+    return _tabs = controller;
+  }
+
+  /// Centres the tab at [index] in the season tab bar. The bar centres its
+  /// starting tab on its first layout already, but only once: if the
+  /// episodes or the tabs' widths land after that, a season far down a long
+  /// series is selected out of sight. Only the bar's own horizontal scroll
+  /// moves — `Scrollable.ensureVisible` would also scroll the header.
+  void _revealSeasonTab(int index) {
+    if (!mounted) return;
+    final context = _seasonTabKeys[index]?.currentContext;
+    final box = context?.findRenderObject();
+    if (context == null || box == null) return;
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == null || position.axis != Axis.horizontal) return;
+    position.ensureVisible(
+      box,
+      alignment: 0.5,
+      duration: kTabScrollDuration,
+      curve: Curves.ease,
+    );
   }
 
   @override
@@ -203,16 +240,21 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
     final bySeason = _episodesBySeason(episodes);
 
     // The seasons are grouped out of the episode list, so until that request
-    // lands there are no season tabs to draw — and the screen showed nothing
-    // but "About", which reads as a series that has no episodes rather than
-    // one whose episodes are still on their way.
+    // lands there are no season tabs to draw — a spinner says the episodes
+    // are on their way rather than that the series has none.
     final loadingSeasons = episodeRequest.isLoading && episodes.isEmpty;
+    final hasSeasons = series.seasons.isNotEmpty;
 
-    // One tab past the seasons. The cast, the studio and what the server
-    // suggests belong to the series rather than to any season of it, and
-    // stacking them above the episode list would push the episodes — the
-    // reason the screen exists — most of a screen down.
-    final tabs = _controllerFor(series.seasons.length + 1);
+    // One tab per season, nothing else. The cast, the studio and what the
+    // server suggests belong to the series rather than to any season, so they
+    // follow the episode list of every season — below the episodes, which
+    // are the reason the screen exists — instead of a tab of their own.
+    final tabs = hasSeasons
+        ? _controllerFor(
+            series.seasons.length,
+            initialIndex: initialSeasonIndex(bySeason),
+          )
+        : null;
     final compact = context.windowSize == WindowSize.compact;
 
     final scaffold = Scaffold(
@@ -252,6 +294,7 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                 maxWidth: compact ? 1000 : 1920,
               ),
               posterUrl: artUrlFor(ref, item, maxWidth: 400),
+              logoUrl: logoUrlFor(ref, item, maxWidth: compact ? 600 : 800),
               facts: <Widget>[
                 if (_yearRange(item).isNotEmpty)
                   Text(
@@ -330,7 +373,7 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                 ),
               ),
             ),
-          if (!loadingSeasons)
+          if (!loadingSeasons && tabs != null)
             SliverPersistentHeader(
               pinned: true,
               delegate: _TabBarHeader(
@@ -346,6 +389,7 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                   tabs: <Widget>[
                     for (final (int i, Season s) in series.seasons.indexed)
                       _SeasonTab(
+                        key: _seasonTabKeys.putIfAbsent(i, GlobalKey.new),
                         label: s.name,
                         onMenu: (position) => showSeasonMenu(
                           context,
@@ -356,7 +400,6 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                           onSelect: () => _selectAll(bySeason[i]),
                         ),
                       ),
-                    _SeasonTab(label: l10n.about),
                   ],
                 ),
                 background: scheme.surface,
@@ -366,6 +409,13 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
         ],
         body: loadingSeasons
             ? const Center(child: CircularProgressIndicator())
+            : tabs == null
+            // A series the server lists no episodes for still has a cast,
+            // pictures and suggestions worth showing.
+            ? ListView(
+                padding: EdgeInsets.only(bottom: context.systemBottomInset),
+                children: <Widget>[_SeriesInfo(item: item)],
+              )
             : TabBarView(
                 controller: tabs,
                 children: <Widget>[
@@ -376,10 +426,15 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                       ListView.builder(
                         padding: EdgeInsets.only(
                           top: spacing.sm,
-                          bottom: spacing.sm + context.systemBottomInset,
+                          bottom: context.systemBottomInset,
                         ),
-                        itemCount: season.episodes.length,
+                        // The episodes, then what is about the series as a
+                        // whole.
+                        itemCount: season.episodes.length + 1,
                         itemBuilder: (context, i) {
+                          if (i == season.episodes.length) {
+                            return _SeriesInfo(item: item);
+                          }
                           // The rows are grouped copies of the flat list; the item
                           // behind one is found by grouping the flat list the same
                           // way.
@@ -420,7 +475,6 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                           );
                         },
                       ),
-                  _AboutTab(item: item),
                 ],
               ),
       ),
@@ -512,6 +566,31 @@ ServerItem? nextEpisodeOf(List<ServerItem> episodes) {
   return started ?? unwatched ?? episodes.first;
 }
 
+/// The season tab the series screen opens on, as a position in
+/// [_episodesBySeason]'s grouping: the season holding a part-watched episode
+/// (the one Play would resume, specials included), else the first numbered
+/// season with an episode still unwatched, else the first numbered season —
+/// the specials sort first as season 0 but are rarely where anyone starts —
+/// else the first.
+@visibleForTesting
+int initialSeasonIndex(List<List<ServerItem>> bySeason) {
+  bool partWatched(ServerItem e) =>
+      (e.position ?? Duration.zero) > Duration.zero && !e.played;
+
+  final resuming = bySeason.indexWhere((s) => s.any(partWatched));
+  if (resuming >= 0) return resuming;
+
+  final startsWithSpecials =
+      bySeason.length > 1 && (bySeason.first.first.seasonNumber ?? 0) == 0;
+  final firstNumbered = startsWithSpecials ? 1 : 0;
+
+  final unwatched = bySeason.indexWhere(
+    (s) => s.any((e) => !e.played),
+    firstNumbered,
+  );
+  return unwatched >= 0 ? unwatched : firstNumbered;
+}
+
 /// "S1E3 · The Long Night · 41m left" — the line under Play.
 String? nextEpisodeCaption(ServerItem? episode, AppLocalizations l10n) {
   if (episode == null) return null;
@@ -542,7 +621,7 @@ List<List<ServerItem>> _episodesBySeason(List<ServerItem> episodes) {
 /// A season tab that opens the season menu on a long press or a right
 /// click. A tap still reaches the tab bar and switches to it.
 class _SeasonTab extends StatelessWidget {
-  const _SeasonTab({required this.label, this.onMenu});
+  const _SeasonTab({super.key, required this.label, this.onMenu});
 
   final String label;
 
@@ -795,9 +874,12 @@ class _EpisodeThumb extends StatelessWidget {
   }
 }
 
-/// Everything about a series that is not one of its episodes.
-class _AboutTab extends StatelessWidget {
-  const _AboutTab({required this.item});
+/// Everything about a series that is not one of its episodes, drawn at the
+/// foot of each season's episode list. Status, first aired and episode
+/// length are left out: the header's facts already carry the status and the
+/// typical runtime, and the year range says when it began.
+class _SeriesInfo extends StatelessWidget {
+  const _SeriesInfo({required this.item});
 
   final ServerItem item;
 
@@ -809,26 +891,13 @@ class _AboutTab extends StatelessWidget {
     final padding = spacing.screenPadding(context.windowSize);
 
     final facts = <(String, String)>[
-      if (_statusLabel(item, l10n) case final String status)
-        (l10n.seriesStatus, status),
-      if (item.premiereDate case final DateTime aired)
-        (
-          l10n.firstAired,
-          DateFormat.yMMMd(
-            Localizations.localeOf(context).toString(),
-          ).format(aired.toLocal()),
-        ),
-      if (item.runtime case final Duration runtime)
-        (l10n.episodeLength, durationLabel(runtime)),
       if (item.studios.isNotEmpty) (l10n.studios, item.studios.join(', ')),
     ];
 
-    return ListView(
-      padding: EdgeInsets.only(
-        top: spacing.md,
-        bottom: spacing.xl * 2 + context.systemBottomInset,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        SizedBox(height: spacing.xl),
         for (final (String label, String value) in facts)
           Padding(
             padding: padding.copyWith(top: 0, bottom: spacing.sm),
@@ -865,6 +934,7 @@ class _AboutTab extends StatelessWidget {
           links: item.links,
           padding: padding.copyWith(top: spacing.xl, bottom: 0),
         ),
+        SizedBox(height: spacing.xl * 2),
       ],
     );
   }

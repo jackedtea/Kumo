@@ -4910,12 +4910,6 @@ abstract class AppLocalizations {
   /// **'Video'**
   String get videoTrack;
 
-  /// No description provided for @firstAired.
-  ///
-  /// In en, this message translates to:
-  /// **'First aired'**
-  String get firstAired;
-
   /// No description provided for @externalLinks.
   ///
   /// In en, this message translates to:
@@ -4999,12 +4993,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Birth place: {place}'**
   String personBirthPlace(String place);
-
-  /// No description provided for @episodeLength.
-  ///
-  /// In en, this message translates to:
-  /// **'Episode length'**
-  String get episodeLength;
 
   /// No description provided for @newPlaylist.
   ///
@@ -5462,23 +5450,11 @@ abstract class AppLocalizations {
   /// **'More like this'**
   String get moreLikeThis;
 
-  /// No description provided for @about.
-  ///
-  /// In en, this message translates to:
-  /// **'About'**
-  String get about;
-
   /// No description provided for @studios.
   ///
   /// In en, this message translates to:
   /// **'Studio'**
   String get studios;
-
-  /// No description provided for @seriesStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get seriesStatus;
 
   /// No description provided for @statusContinuing.
   ///

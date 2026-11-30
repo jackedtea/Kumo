@@ -116,14 +116,15 @@ void main() {
     expect(server.added['c1'], <String>['season2']);
   });
 
-  testWidgets('About has no menu, and a tap still switches tabs', (
+  testWidgets('the tabs are the seasons alone, and a tap switches them', (
     tester,
   ) async {
     await _pump(tester, _Server());
 
-    await tester.longPress(find.text('About'));
-    await tester.pumpAndSettle();
-    expect(find.text('Shuffle'), findsNothing);
+    expect(
+      find.descendant(of: find.byType(TabBar), matching: find.text('About')),
+      findsNothing,
+    );
 
     await tester.tap(find.text('Season 2'));
     await tester.pumpAndSettle();

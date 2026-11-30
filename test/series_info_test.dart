@@ -82,18 +82,31 @@ void main() {
     expect(find.text('Ended'), findsOneWidget);
   });
 
-  testWidgets('About adds when it first aired and the episode length', (
+  testWidgets('the series info follows the episodes, with no About tab', (
     tester,
   ) async {
     await _open(tester, const _Server());
 
-    await tester.tap(find.text('About'));
-    await tester.pumpAndSettle();
+    expect(find.text('About'), findsNothing);
 
-    expect(find.text('First aired'), findsOneWidget);
-    expect(find.text('Jan 6, 2012'), findsOneWidget);
-    expect(find.text('Episode length'), findsOneWidget);
-    expect(find.text('TNK'), findsOneWidget);
+    // Inside the season's list, under its episodes.
+    final episode = find.text('1. Pilot');
+    final studio = find.text('TNK');
+    expect(episode, findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(TabBarView), matching: studio),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(studio).dy,
+      greaterThan(tester.getTopLeft(episode).dy),
+    );
+
+    // Dropped: the header carries the status and the runtime already.
+    expect(find.text('Status'), findsNothing);
+    expect(find.text('First aired'), findsNothing);
+    expect(find.text('Jan 6, 2012'), findsNothing);
+    expect(find.text('Episode length'), findsNothing);
   });
 
   testWidgets('nothing the server left out is drawn', (tester) async {
@@ -101,9 +114,6 @@ void main() {
 
     expect(find.text('Ended'), findsNothing);
     expect(find.text('24m'), findsNothing);
-    await tester.tap(find.text('About'));
-    await tester.pumpAndSettle();
-    expect(find.text('First aired'), findsNothing);
-    expect(find.text('Episode length'), findsNothing);
+    expect(find.text('Studios'), findsNothing);
   });
 }
