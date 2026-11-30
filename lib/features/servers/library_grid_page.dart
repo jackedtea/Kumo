@@ -1382,9 +1382,11 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
                 .clamp(0.0, double.infinity);
         final cell = (constraints.maxWidth - gutter * 2) / columns;
         final posterWidth = (cell - spacing.hitInset * 2).clamp(48.0, 400.0);
-        // The design's poster is 108x142; keeping that ratio means five
-        // columns look like three, only smaller.
-        final posterHeight = posterWidth * 142 / 108;
+        // 2:3, the shape of the posters the server hands out. The design's
+        // 108x142 is wider than that, and a cover-fitted poster lost its
+        // sides to it. Keeping one ratio means five columns look like three,
+        // only smaller.
+        final posterHeight = posterWidth * 3 / 2;
 
         return GridView.builder(
           padding: EdgeInsets.fromLTRB(

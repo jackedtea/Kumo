@@ -161,7 +161,8 @@ class _PersonPageState extends ConsumerState<PersonPage> {
         builder: (context, constraints) {
           final cell = (constraints.crossAxisExtent - gutter * 2) / columns;
           final posterWidth = (cell - spacing.hitInset * 2).clamp(48.0, 400.0);
-          final posterHeight = posterWidth * 142 / 108;
+          // 2:3, the posters' own shape, as in the library grid.
+          final posterHeight = posterWidth * 3 / 2;
 
           return SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: gutter),
