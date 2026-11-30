@@ -1140,7 +1140,9 @@ survive at 24dp.
 
 `.github/workflows/release.yml` builds Android APKs, a Windows installer and a Linux
 `.deb`, publishes a GitHub release and posts to Telegram. **There has never been a macOS
-job.**
+job.** **Since 2026-11-30 only Android builds**: the `windows` and `linux` jobs are
+`if: false` and `release` requires `prepare` + `android` alone. Each job's comment
+says the two edits that bring it back.
 
 Desktop ships installers, not portable archives:
 

@@ -419,7 +419,11 @@ jobs:
     name: Windows installer
     needs: prepare
     runs-on: windows-latest
-    if: needs.prepare.outputs.skip != 'true'
+    # TEMPORARILY DISABLED (Android only for now). To bring Windows back:
+    # restore `if: needs.prepare.outputs.skip != 'true'` here, and put
+    # `&& needs.windows.result == 'success'` back into the `release` job's `if`.
+    # The job is left whole so those are the only two edits needed.
+    if: false
     steps:
       - uses: actions/checkout@v5
         with:
@@ -582,13 +586,13 @@ jobs:
     # ("Already built?" sees the tag), and the desktop updater, finding no
     # asset for itself, would stay on the old build without a word.
     #
-    # Linux is off for now (see the job) and so absent from the list: a
-    # skipped job is not a success, so requiring it would stop every release.
+    # Windows and Linux are off for now (see the jobs) and so absent from the
+    # list: a skipped job is not a success, so requiring it would stop every
+    # release.
     if: >-
       always()
       && needs.prepare.result == 'success'
       && needs.android.result == 'success'
-      && needs.windows.result == 'success'
     outputs:
       url: ${{ steps.publish.outputs.url }}
     steps:
