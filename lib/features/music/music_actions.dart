@@ -32,6 +32,35 @@ Future<List<ServerItem>> _tracksOf(
   };
 }
 
+/// Plays a track, an album or an artist (their popular tracks) through the
+/// music player, in order or shuffled.
+Future<void> playMusicItem(
+  BuildContext context,
+  WidgetRef ref,
+  ServerItem item, {
+  bool shuffle = false,
+}) async {
+  final source = ref.read(activeServerProvider);
+  if (source == null) return;
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
+
+  final List<ServerItem> tracks;
+  try {
+    tracks = await _tracksOf(source, item);
+  } on ServerException {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.actionFailed)));
+    return;
+  }
+  if (tracks.isEmpty) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.nothingToPlay)));
+    return;
+  }
+  if (context.mounted) {
+    await playMusicQueue(context, ref, tracks, shuffle: shuffle);
+  }
+}
+
 /// Puts a track, an album or an artist into the queue: straight after what is
 /// playing when [next], otherwise at the end.
 ///

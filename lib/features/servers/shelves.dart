@@ -21,6 +21,7 @@ import '../../servers/server_registry.dart';
 import '../../widgets/continue_watching_card.dart';
 import '../../widgets/focus_ring.dart';
 import '../../widgets/poster_tile.dart';
+import 'library_item_menu.dart';
 import 'server_library.dart';
 
 /// How big a shelf's tiles are for a row [width] wide.
@@ -92,7 +93,8 @@ class ServerCardShelf extends ConsumerWidget {
           width: constraints.maxWidth,
           television: television,
         );
-        final height = ContinueWatchingCard.outerHeight(
+        final height =
+            ContinueWatchingCard.outerHeight(
               context,
               artHeight: m.cardArtHeight,
             ) +
@@ -116,22 +118,30 @@ class ServerCardShelf extends ConsumerWidget {
           height: height,
           focusRoom: m.focusRoom,
           itemCount: resolved.length,
-          itemBuilder: (context, i) => FocusRing(
-            radius: radius,
-            child: ContinueWatchingCard(
-              item: resumeItemFrom(resolved[i], l10n, serverLabel: serverName),
-              artUrl: artUrlFor(ref, resolved[i], maxWidth: 400),
-              width: m.cardWidth,
-              artHeight: m.cardArtHeight,
-              // The card opens the item; the glyph in the middle of it
-              // resumes. These shelves exist to carry on watching, so the
-              // play button has to be the short way there rather than a third
-              // tap into it.
-              onTap: () => openServerItem(context, resolved[i]),
-              onPlay: () => playServerItem(context, ref, resolved[i].id),
-              // The card opens the episode; a long press goes one level up,
-              // to the series it belongs to — or, for a film, to the film.
-              onLongPress: () => openServerItemDetail(context, resolved[i]),
+          // The card opens the episode; a long press (or a right click)
+          // opens a menu whose way goes one level up, to the series it
+          // belongs to — or, for a film, to the film.
+          itemBuilder: (context, i) => ItemMenuTarget(
+            onMenu: (at) =>
+                showResumeCardMenu(context, resolved[i], position: at),
+            child: FocusRing(
+              radius: radius,
+              child: ContinueWatchingCard(
+                item: resumeItemFrom(
+                  resolved[i],
+                  l10n,
+                  serverLabel: serverName,
+                ),
+                artUrl: artUrlFor(ref, resolved[i], maxWidth: 400),
+                width: m.cardWidth,
+                artHeight: m.cardArtHeight,
+                // The card opens the item; the glyph in the middle of it
+                // resumes. These shelves exist to carry on watching, so the
+                // play button has to be the short way there rather than a third
+                // tap into it.
+                onTap: () => openServerItem(context, resolved[i]),
+                onPlay: () => playServerItem(context, ref, resolved[i].id),
+              ),
             ),
           ),
         );
@@ -142,9 +152,17 @@ class ServerCardShelf extends ConsumerWidget {
 
 /// A row of posters — recently added, or a shelf of suggestions.
 class ServerPosterShelf extends ConsumerWidget {
-  const ServerPosterShelf({super.key, required this.items});
+  const ServerPosterShelf({
+    super.key,
+    required this.items,
+    this.itemMenu = true,
+  });
 
   final AsyncValue<List<ServerItem>> items;
+
+  /// Whether a long press (or a right click) opens the poster menu — Play,
+  /// Mark as watched. On everywhere unless a caller has a reason not to.
+  final bool itemMenu;
 
   /// The phone size, and the smallest a poster gets anywhere.
   static const posterWidth = 104.0;
@@ -179,18 +197,45 @@ class ServerPosterShelf extends ConsumerWidget {
           height: height,
           focusRoom: m.focusRoom,
           itemCount: resolved.length,
-          itemBuilder: (context, i) => FocusRing(
-            radius: radius,
-            child: PosterTile(
-              item: libraryItemFrom(resolved[i]),
-              artUrl: artUrlFor(ref, resolved[i], maxWidth: 400),
-              width: m.posterWidth,
-              posterHeight: m.posterHeight,
-              onTap: () => openServerItem(context, resolved[i]),
-            ),
-          ),
+          itemBuilder: (context, i) {
+            final tile = FocusRing(
+              radius: radius,
+              child: PosterTile(
+                item: libraryItemFrom(resolved[i]),
+                artUrl: artUrlFor(ref, resolved[i], maxWidth: 400),
+                width: m.posterWidth,
+                posterHeight: m.posterHeight,
+                onTap: () => openServerItem(context, resolved[i]),
+              ),
+            );
+            if (!itemMenu) return tile;
+            return ItemMenuTarget(
+              onMenu: (at) =>
+                  showRecentItemMenu(context, ref, resolved[i], position: at),
+              child: tile,
+            );
+          },
         );
       },
+    );
+  }
+}
+
+/// Opens a tile's menu on a long press with a finger or a right click with
+/// a mouse, at the point pressed. The tiles' own InkWells have no long-press
+/// handler, so this one wins that gesture while taps still reach the tile.
+class ItemMenuTarget extends StatelessWidget {
+  const ItemMenuTarget({super.key, required this.onMenu, required this.child});
+
+  final void Function(Offset globalPosition) onMenu;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onLongPressStart: (d) => onMenu(d.globalPosition),
+      onSecondaryTapUp: (d) => onMenu(d.globalPosition),
+      child: child,
     );
   }
 }
@@ -234,8 +279,10 @@ class _ShelfRowState extends State<ShelfRow> {
     if (!_scroll.hasClients) return;
     final position = _scroll.position;
     final target =
-        (position.pixels + direction * position.viewportDimension * 0.8)
-            .clamp(position.minScrollExtent, position.maxScrollExtent);
+        (position.pixels + direction * position.viewportDimension * 0.8).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        );
     _scroll.animateTo(
       target,
       duration: const Duration(milliseconds: 350),
@@ -247,8 +294,10 @@ class _ShelfRowState extends State<ShelfRow> {
   Widget build(BuildContext context) {
     final spacing = context.spacing;
     final inset = spacing.hitInset;
-    final side = (spacing.screenHorizontal(context.windowSize) - inset)
-        .clamp(0.0, double.infinity);
+    final side = (spacing.screenHorizontal(context.windowSize) - inset).clamp(
+      0.0,
+      double.infinity,
+    );
     final gap = (spacing.cardGap - inset * 2).clamp(0.0, double.infinity);
 
     final list = ListView.separated(
@@ -280,12 +329,15 @@ class _ShelfRowState extends State<ShelfRow> {
                 child: ListenableBuilder(
                   listenable: _scroll,
                   builder: (context, _) {
-                    final known = _scroll.hasClients &&
+                    final known =
+                        _scroll.hasClients &&
                         _scroll.position.hasContentDimensions;
-                    final atStart = !known ||
+                    final atStart =
+                        !known ||
                         _scroll.position.pixels <=
                             _scroll.position.minScrollExtent + 1;
-                    final atEnd = !known ||
+                    final atEnd =
+                        !known ||
                         _scroll.position.pixels >=
                             _scroll.position.maxScrollExtent - 1;
                     return ExcludeFocus(

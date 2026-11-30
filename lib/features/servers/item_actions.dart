@@ -36,14 +36,14 @@ final playlistsProvider = FutureProvider<List<ServerItem>>((ref) async {
 /// this item and offer to take it out again.
 final playlistContentsProvider =
     FutureProvider.family<List<ServerItem>, String>((ref, playlistId) async {
-  final source = ref.watch(activeServerProvider);
-  if (source == null) return const <ServerItem>[];
-  try {
-    return await source.playlistItems(playlistId);
-  } on ServerException {
-    return const <ServerItem>[];
-  }
-});
+      final source = ref.watch(activeServerProvider);
+      if (source == null) return const <ServerItem>[];
+      try {
+        return await source.playlistItems(playlistId);
+      } on ServerException {
+        return const <ServerItem>[];
+      }
+    });
 
 /// Everything that changed when watch state or favourites did.
 ///
@@ -60,6 +60,9 @@ void invalidateItemViews(WidgetRef ref, {String? itemId, String? seriesId}) {
   ref.invalidate(serverResumeProvider);
   ref.invalidate(serverNextUpProvider);
   ref.invalidate(serverLatestProvider);
+  ref.invalidate(latestInViewProvider);
+  ref.invalidate(homeResumeBooksProvider);
+  ref.invalidate(resumeBooksInViewProvider);
   ref.invalidate(libraryItemsProvider);
   // A star added or taken away anywhere shows on Home and the Favorites page
   // the next time they are drawn, not after a pull to refresh.
@@ -91,6 +94,32 @@ Future<bool> setWatched(
   } on ServerException {
     return false;
   }
+}
+
+/// Marks every one of [itemIds] watched or unwatched, then refreshes the
+/// screens once rather than once per item. False when any of them failed.
+Future<bool> setWatchedAll(
+  WidgetRef ref,
+  List<String> itemIds, {
+  required bool watched,
+  String? seriesId,
+}) async {
+  final source = ref.read(activeServerProvider);
+  if (source == null || itemIds.isEmpty) return false;
+
+  var ok = true;
+  for (final String id in itemIds) {
+    try {
+      await source.setPlayed(id, played: watched);
+    } on ServerException {
+      ok = false;
+    }
+  }
+  for (final String id in itemIds) {
+    ref.invalidate(serverItemProvider(id));
+  }
+  invalidateItemViews(ref, seriesId: seriesId);
+  return ok;
 }
 
 Future<bool> setFavourite(
@@ -129,11 +158,7 @@ Future<void> shufflePlay(
   }
 
   final shuffled = List<ServerItem>.of(items)..shuffle(Random());
-  await playServerQueue(
-    context,
-    ref,
-    shuffled.map((i) => i.id).toList(),
-  );
+  await playServerQueue(context, ref, shuffled.map((i) => i.id).toList());
 }
 
 /// The sheet behind "Add to playlist".
@@ -268,7 +293,7 @@ class _PlaylistRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final contents =
         ref.watch(playlistContentsProvider(playlist.id)).value ??
-            const <ServerItem>[];
+        const <ServerItem>[];
 
     // "Holds all of them" rather than "holds one": adding a whole series to a
     // playlist that already has its first episode should still read as an
@@ -474,32 +499,32 @@ ItemAction _downloadAction(
   final controller = ref.read(downloadsProvider.notifier);
   return switch (download.status) {
     DownloadStatus.queued => ItemAction(
-        icon: Icons.downloading_rounded,
-        label: l10n.downloadQueued,
-        onSelected: () => controller.pause(download.key),
-      ),
+      icon: Icons.downloading_rounded,
+      label: l10n.downloadQueued,
+      onSelected: () => controller.pause(download.key),
+    ),
     DownloadStatus.downloading => ItemAction(
-        icon: Icons.downloading_rounded,
-        label: l10n.downloadingPercent(download.percent),
-        onSelected: () => controller.pause(download.key),
-      ),
+      icon: Icons.downloading_rounded,
+      label: l10n.downloadingPercent(download.percent),
+      onSelected: () => controller.pause(download.key),
+    ),
     DownloadStatus.paused || DownloadStatus.failed => ItemAction(
-        icon: Icons.download_for_offline_outlined,
-        label: l10n.resumeDownload,
-        onSelected: () => controller.resume(download.key),
-      ),
+      icon: Icons.download_for_offline_outlined,
+      label: l10n.resumeDownload,
+      onSelected: () => controller.resume(download.key),
+    ),
     DownloadStatus.completed => ItemAction(
-        icon: Icons.download_done_rounded,
-        label: l10n.removeDownload,
-        selected: true,
-        onSelected: () => confirmRemoveDownload(
-          context,
-          ref,
-          key: download.key,
-          title: item.title,
-          completed: true,
-        ),
+      icon: Icons.download_done_rounded,
+      label: l10n.removeDownload,
+      selected: true,
+      onSelected: () => confirmRemoveDownload(
+        context,
+        ref,
+        key: download.key,
+        title: item.title,
+        completed: true,
       ),
+    ),
   };
 }
 

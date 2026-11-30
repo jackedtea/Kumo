@@ -6488,6 +6488,18 @@ abstract class AppLocalizations {
   /// **'Mark as unread'**
   String get markUnread;
 
+  /// No description provided for @viewSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'View series'**
+  String get viewSeries;
+
+  /// No description provided for @viewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get viewDetails;
+
   /// No description provided for @bookPage.
   ///
   /// In en, this message translates to:

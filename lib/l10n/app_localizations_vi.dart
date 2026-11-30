@@ -3571,6 +3571,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get markUnread => 'Đánh dấu chưa đọc';
 
   @override
+  String get viewSeries => 'Xem series';
+
+  @override
+  String get viewDetails => 'Xem chi tiết';
+
+  @override
   String bookPage(int page) {
     return 'Trang $page';
   }

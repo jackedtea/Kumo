@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../../servers/media_library_source.dart';
+import '../music/music_actions.dart';
 import 'item_actions.dart';
 import 'series_page.dart' show nextEpisodeOf;
 import 'server_library.dart';
@@ -96,7 +97,8 @@ Future<void> playLibraryItems(
 bool canCollect(ServerItem item) => !item.kind.isBrowsable;
 
 /// The menu a long press (or a right click) opens on a library tile:
-/// Play, Shuffle, then Select, Add to collection, Add to playlist.
+/// Play, Shuffle, Mark as watched, then Select, Add to collection, Add to
+/// playlist.
 ///
 /// [position] is the global point pressed, where the menu opens. [onSelect]
 /// starts the grid's multi-select with this item in it; null leaves Select
@@ -113,6 +115,13 @@ Future<void> showLibraryItemMenu(
   final playable = _isPlayable(item.kind) || _isContainer(item.kind);
   final shuffleable = _isContainer(item.kind);
   final collectable = canCollect(item);
+  final markable = !item.kind.isMusic;
+  final book = item.kind == ServerItemKind.book;
+
+  Future<void> toggleWatched() async {
+    final ok = await setWatched(ref, item.id, watched: !item.played);
+    if (!ok && context.mounted) reportFailure(context, l10n.actionFailed);
+  }
 
   final entries = <_Entry>[
     if (playable)
@@ -127,7 +136,17 @@ Future<void> showLibraryItemMenu(
         l10n.shuffleItems,
         () => playLibraryItems(context, ref, <ServerItem>[item], shuffle: true),
       ),
-    if (playable && (onSelect != null || collectable)) null,
+    if (markable)
+      (
+        item.played
+            ? Icons.check_circle_rounded
+            : Icons.check_circle_outline_rounded,
+        book
+            ? (item.played ? l10n.markUnread : l10n.markRead)
+            : (item.played ? l10n.markUnwatched : l10n.markWatched),
+        toggleWatched,
+      ),
+    if ((playable || markable) && (onSelect != null || collectable)) null,
     if (onSelect != null)
       (Icons.library_add_check_outlined, l10n.selectItems, onSelect),
     if (collectable) ...<(IconData, String, VoidCallback)>[
@@ -144,6 +163,128 @@ Future<void> showLibraryItemMenu(
     ],
   ];
   await _showEntries(context, position, entries);
+}
+
+/// The menu a long press (or a right click) opens on a Recently added
+/// poster: Play, then Mark as watched / unwatched — read / unread for a
+/// book, which has nothing to play and so offers only that.
+Future<void> showRecentItemMenu(
+  BuildContext context,
+  WidgetRef ref,
+  ServerItem item, {
+  required Offset position,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final book = item.kind == ServerItemKind.book;
+  final playable = _isPlayable(item.kind) || _isContainer(item.kind);
+
+  Future<void> toggleWatched() async {
+    final ok = await setWatched(ref, item.id, watched: !item.played);
+    if (!ok && context.mounted) reportFailure(context, l10n.actionFailed);
+  }
+
+  await _showEntries(context, position, <_Entry>[
+    if (playable)
+      (
+        Icons.play_arrow_rounded,
+        l10n.play,
+        () => playLibraryItems(context, ref, <ServerItem>[item]),
+      ),
+    if (!item.kind.isMusic)
+      (
+        item.played
+            ? Icons.check_circle_rounded
+            : Icons.check_circle_outline_rounded,
+        book
+            ? (item.played ? l10n.markUnread : l10n.markRead)
+            : (item.played ? l10n.markUnwatched : l10n.markWatched),
+        toggleWatched,
+      ),
+  ]);
+}
+
+/// The menu a long press (or a right click) opens on a resume card (Next
+/// up, Continue watching): the way to the series an episode belongs to, or
+/// to the film itself — the card's tap opens the episode.
+Future<void> showResumeCardMenu(
+  BuildContext context,
+  ServerItem item, {
+  required Offset position,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final episode = item.kind == ServerItemKind.episode && item.seriesId != null;
+  await _showEntries(context, position, <_Entry>[
+    (
+      episode ? Icons.tv_rounded : Icons.info_outline_rounded,
+      episode ? l10n.viewSeries : l10n.viewDetails,
+      () => openServerItemDetail(context, item),
+    ),
+  ]);
+}
+
+/// The menu a long press (or a right click) opens on a music tile — a song,
+/// an album or an artist: Play, Shuffle, Play next, Add to queue, Instant
+/// mix, then the favourite toggle and Add to playlist.
+Future<void> showMusicItemMenu(
+  BuildContext context,
+  WidgetRef ref,
+  ServerItem item, {
+  required Offset position,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final song = item.kind == ServerItemKind.audio;
+
+  Future<void> toggleFavourite() async {
+    final ok = await setFavourite(ref, item.id, favourite: !item.favourite);
+    if (!ok && context.mounted) reportFailure(context, l10n.actionFailed);
+  }
+
+  await _showEntries(context, position, <_Entry>[
+    (
+      Icons.play_arrow_rounded,
+      l10n.play,
+      () => playMusicItem(context, ref, item),
+    ),
+    if (!song)
+      (
+        Icons.shuffle_rounded,
+        l10n.shuffleItems,
+        () => playMusicItem(context, ref, item, shuffle: true),
+      ),
+    (
+      Icons.queue_play_next_rounded,
+      l10n.playNextInQueue,
+      () => queueMusicItem(context, ref, item, next: true),
+    ),
+    (
+      Icons.add_to_queue_rounded,
+      l10n.addToQueue,
+      () => queueMusicItem(context, ref, item, next: false),
+    ),
+    (
+      Icons.auto_awesome_rounded,
+      l10n.instantMix,
+      () => playInstantMix(context, ref, item.id),
+    ),
+    null,
+    (
+      item.favourite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+      item.favourite ? l10n.removeFavourite : l10n.addFavourite,
+      toggleFavourite,
+    ),
+    // A playlist holds tracks; an artist is not one, nor a fixed set of them.
+    if (item.kind != ServerItemKind.musicArtist)
+      (
+        Icons.playlist_add_rounded,
+        l10n.addToPlaylist,
+        () => showPlaylistSheet(
+          context,
+          ref,
+          itemIds: <String>[item.id],
+          audio: true,
+        ),
+      ),
+  ]);
 }
 
 /// One menu row: its glyph, its label and what it does. Null is a divider.
@@ -222,6 +363,18 @@ Future<void> showSeasonMenu(
       for (final ServerItem e in s) e.id,
   ]);
 
+  final allWatched = season.every((ServerItem e) => e.played);
+
+  Future<void> markWatched() async {
+    final ok = await setWatchedAll(
+      ref,
+      ids,
+      watched: !allWatched,
+      seriesId: season.first.seriesId,
+    );
+    if (!ok && context.mounted) reportFailure(context, l10n.actionFailed);
+  }
+
   await _showEntries(context, position, <_Entry>[
     (Icons.play_arrow_rounded, l10n.play, play),
     if (index < seasons.length - 1)
@@ -230,6 +383,11 @@ Future<void> showSeasonMenu(
       Icons.shuffle_rounded,
       l10n.shuffleItems,
       () => shufflePlay(context, ref, season),
+    ),
+    (
+      allWatched ? Icons.remove_done_rounded : Icons.done_all_rounded,
+      allWatched ? l10n.markUnwatched : l10n.markWatched,
+      markWatched,
     ),
     null,
     if (onSelect != null)
@@ -433,6 +591,9 @@ class SelectionBar extends StatelessWidget {
     required this.onAddToCollection,
     required this.onAddToPlaylist,
     this.onDownload,
+    this.onMarkWatched,
+    this.allWatched = false,
+    this.books = false,
   });
 
   final int count;
@@ -445,6 +606,17 @@ class SelectionBar extends StatelessWidget {
 
   /// Download all of them; null leaves the button out.
   final VoidCallback? onDownload;
+
+  /// Marks all of them watched, or unwatched when [allWatched]; null leaves
+  /// the button out.
+  final VoidCallback? onMarkWatched;
+
+  /// Whether every picked item is already watched, which turns the button
+  /// into "Mark as unwatched".
+  final bool allWatched;
+
+  /// Whether the picks are books, which are read rather than watched.
+  final bool books;
 
   @override
   Widget build(BuildContext context) {
@@ -503,6 +675,20 @@ class SelectionBar extends StatelessWidget {
                         icon: const Icon(Icons.playlist_add_rounded),
                         onPressed: onAddToPlaylist,
                       ),
+                      if (onMarkWatched != null)
+                        IconButton(
+                          tooltip: books
+                              ? (allWatched ? l10n.markUnread : l10n.markRead)
+                              : (allWatched
+                                    ? l10n.markUnwatched
+                                    : l10n.markWatched),
+                          icon: Icon(
+                            allWatched
+                                ? Icons.remove_done_rounded
+                                : Icons.done_all_rounded,
+                          ),
+                          onPressed: onMarkWatched,
+                        ),
                       if (onDownload != null)
                         IconButton(
                           tooltip: l10n.downloadAll,

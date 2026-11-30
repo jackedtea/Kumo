@@ -19,6 +19,7 @@ import '../../widgets/gradient_art.dart';
 import '../../widgets/poster_tile.dart';
 import '../../widgets/remote_art.dart';
 import '../servers/item_action_row.dart';
+import '../servers/library_item_menu.dart';
 import '../servers/server_library.dart';
 import '../servers/shelves.dart';
 
@@ -40,6 +41,7 @@ class MusicTile extends ConsumerWidget {
     this.caption,
     this.artWidth = 300,
     this.onTap,
+    this.menu = true,
   });
 
   final ServerItem item;
@@ -54,9 +56,12 @@ class MusicTile extends ConsumerWidget {
   /// Null opens the item. A row of songs plays instead.
   final VoidCallback? onTap;
 
+  /// Whether a long press (or a right click) opens the music menu.
+  final bool menu;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return PosterTile(
+    final tile = PosterTile(
       item: libraryItemFrom(item),
       artUrl: artUrlFor(ref, item, maxWidth: artWidth),
       width: side,
@@ -64,6 +69,11 @@ class MusicTile extends ConsumerWidget {
       caption: caption,
       placeholderIcon: musicPlaceholderIcon(item),
       onTap: onTap ?? () => openServerItem(context, item),
+    );
+    if (!menu) return tile;
+    return ItemMenuTarget(
+      onMenu: (at) => showMusicItemMenu(context, ref, item, position: at),
+      child: tile,
     );
   }
 }
@@ -248,7 +258,11 @@ class TrackRow extends ConsumerWidget {
 /// second button swapped: nothing resumes on a record, and it is shuffled far
 /// more often than a film is started over.
 class MusicPlayBar extends StatelessWidget {
-  const MusicPlayBar({super.key, required this.onPlay, required this.onShuffle});
+  const MusicPlayBar({
+    super.key,
+    required this.onPlay,
+    required this.onShuffle,
+  });
 
   /// Null while there is nothing to play yet.
   final VoidCallback? onPlay;
@@ -264,10 +278,9 @@ class MusicPlayBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.all(spacing.md).copyWith(
-            left: spacing.lg,
-            right: spacing.lg,
-          ),
+          padding: EdgeInsets.all(
+            spacing.md,
+          ).copyWith(left: spacing.lg, right: spacing.lg),
           child: Row(
             children: <Widget>[
               Expanded(

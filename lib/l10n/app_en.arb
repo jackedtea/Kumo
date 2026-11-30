@@ -1186,6 +1186,8 @@
   "continueListening": "Continue listening",
   "markRead": "Mark as read",
   "markUnread": "Mark as unread",
+  "viewSeries": "View series",
+  "viewDetails": "View details",
   "bookPage": "Page {page}",
   "@bookPage": {"placeholders": {"page": {"type": "int"}}},
   "bookPageOf": "Page {page} of {total}",

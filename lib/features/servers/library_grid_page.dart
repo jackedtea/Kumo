@@ -20,7 +20,7 @@ import '../../widgets/gradient_art.dart';
 import '../../widgets/poster_tile.dart';
 import '../../widgets/remote_art.dart';
 import '../../widgets/section_header.dart';
-import 'item_actions.dart' show showPlaylistSheet;
+import 'item_actions.dart' show setWatchedAll, showPlaylistSheet;
 import 'library_filter_sheet.dart';
 import 'library_item_menu.dart';
 import 'library_view_settings.dart';
@@ -1255,6 +1255,26 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
       if (canCollect(i)) i.id,
   ];
 
+  /// The selected items that carry a watched mark: not songs, albums or
+  /// artists, whose play count is the server's to keep.
+  List<ServerItem> get _markable => <ServerItem>[
+    for (final ServerItem i in _selectedItems)
+      if (!i.kind.isMusic) i,
+  ];
+
+  /// Marks the selection watched or unwatched, then ends the selection.
+  Future<void> _markWatched({required bool watched}) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await setWatchedAll(ref, <String>[
+      for (final ServerItem i in _markable) i.id,
+    ], watched: watched);
+    if (!ok) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.actionFailed)));
+    }
+    if (mounted) _clear();
+  }
+
   void _openMenu(ServerItem item, Offset position) {
     if (_selecting) {
       _toggle(item);
@@ -1381,6 +1401,13 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
     final paged = _paged(grid);
     if (!_selecting) return paged;
 
+    final markable = _markable;
+    final allWatched =
+        markable.isNotEmpty && markable.every((ServerItem i) => i.played);
+    final books =
+        markable.isNotEmpty &&
+        markable.every((ServerItem i) => i.kind == ServerItemKind.book);
+
     // Back leaves the selection before it leaves the screen.
     return PopScope(
       canPop: false,
@@ -1402,6 +1429,11 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
                 showCollectionSheet(context, ref, itemIds: _collectableIds),
             onAddToPlaylist: () =>
                 showPlaylistSheet(context, ref, itemIds: _collectableIds),
+            allWatched: allWatched,
+            books: books,
+            onMarkWatched: markable.isEmpty
+                ? null
+                : () => _markWatched(watched: !allWatched),
           ),
         ],
       ),

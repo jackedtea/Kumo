@@ -1142,6 +1142,8 @@
   "continueListening": "Nghe tiếp",
   "markRead": "Đánh dấu đã đọc",
   "markUnread": "Đánh dấu chưa đọc",
+  "viewSeries": "Xem series",
+  "viewDetails": "Xem chi tiết",
   "bookPage": "Trang {page}",
   "bookPageOf": "Trang {page}/{total}",
   "bookVolume": "Tập {number}",

@@ -3593,6 +3593,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markUnread => 'Mark as unread';
 
   @override
+  String get viewSeries => 'View series';
+
+  @override
+  String get viewDetails => 'View details';
+
+  @override
   String bookPage(int page) {
     return 'Page $page';
   }

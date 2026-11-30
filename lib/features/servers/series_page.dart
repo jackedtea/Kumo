@@ -20,7 +20,8 @@ import '../../widgets/remote_art.dart';
 import '../downloads/download_ui.dart';
 import 'detail_sections.dart';
 import 'item_action_row.dart';
-import 'item_actions.dart' show downloadAllAction, showPlaylistSheet;
+import 'item_actions.dart'
+    show downloadAllAction, setWatchedAll, showPlaylistSheet;
 import 'library_item_menu.dart';
 import 'media_images.dart';
 import 'media_info_sheet.dart';
@@ -75,6 +76,8 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
     final picked = _picked(episodes);
     final ids = <String>[for (final ServerItem e in picked) e.id];
     final tab = _tabs?.index ?? 0;
+    final allWatched =
+        picked.isNotEmpty && picked.every((ServerItem e) => e.played);
 
     return SelectionBar(
       count: picked.length,
@@ -87,7 +90,26 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
       onAddToCollection: () => showCollectionSheet(context, ref, itemIds: ids),
       onAddToPlaylist: () => showPlaylistSheet(context, ref, itemIds: ids),
       onDownload: () => downloadAllAction(context, ref, picked).onSelected(),
+      allWatched: allWatched,
+      onMarkWatched: () => _markWatched(ids, watched: !allWatched),
     );
+  }
+
+  /// Marks the picked episodes watched or unwatched, then ends the
+  /// selection: the ticks on the rows show what changed.
+  Future<void> _markWatched(List<String> ids, {required bool watched}) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await setWatchedAll(
+      ref,
+      ids,
+      watched: watched,
+      seriesId: widget.seriesId,
+    );
+    if (!ok) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.actionFailed)));
+    }
+    if (mounted) _clearSelection();
   }
 
   @override

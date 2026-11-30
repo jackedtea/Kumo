@@ -66,8 +66,7 @@ class HomePage extends ConsumerWidget {
     final spacing = context.spacing;
     final l10n = AppLocalizations.of(context);
     final views = ref.watch(serverViewsProvider);
-    final excluded =
-        ref.watch(homeExcludesProvider).value ?? const <String>{};
+    final excluded = ref.watch(homeExcludesProvider).value ?? const <String>{};
     // The phone's carousel shows its neighbours as the cue to swipe; wider
     // than that, and on a television, one item gets the whole width.
     final hero =
@@ -123,8 +122,9 @@ class HomePage extends ConsumerWidget {
                 onSeeAll: () => context.go('/home/favorites'),
               ),
             const _RecentMusic(),
-            for (final LibraryView view
-                in homeLibraries(views.value ?? const <LibraryView>[]))
+            for (final LibraryView view in homeLibraries(
+              views.value ?? const <LibraryView>[],
+            ))
               if (!excluded.contains(view.id))
                 _Section(
                   title: l10n.recentlyAddedIn(view.name),
@@ -187,8 +187,9 @@ class _Section extends StatelessWidget {
         children: <Widget>[
           SectionHeader(
             title: title,
-            actionLabel:
-                onSeeAll == null ? null : AppLocalizations.of(context).seeAll,
+            actionLabel: onSeeAll == null
+                ? null
+                : AppLocalizations.of(context).seeAll,
             onAction: onSeeAll,
           ),
           if (cards)
@@ -377,9 +378,9 @@ class _ResumeCarouselState extends ConsumerState<_ResumeCarousel> {
               return ScrollConfiguration(
                 // A mouse drags it too: on desktop there is no touch, and a
                 // carousel that only the dots can move feels broken.
-                behavior: ScrollConfiguration.of(context).copyWith(
-                  dragDevices: PointerDeviceKind.values.toSet(),
-                ),
+                behavior: ScrollConfiguration.of(
+                  context,
+                ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
                 child: PageView.builder(
                   controller: pages,
                   padEnds: compact,
@@ -504,7 +505,10 @@ class _PageDots extends StatelessWidget {
                 radius: 12,
                 // Wider than the dot itself, so a finger can hit it.
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 3,
+                    vertical: 8,
+                  ),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeOutCubic,
@@ -535,7 +539,8 @@ class _CarouselCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.spacing;
-    final art = backdropUrlFor(ref, item, maxWidth: 900) ??
+    final art =
+        backdropUrlFor(ref, item, maxWidth: 900) ??
         artUrlFor(ref, item, maxWidth: 600);
     final title = item.seriesTitle ?? item.title;
     final subtitle = <String>[
@@ -588,16 +593,18 @@ class _CarouselCard extends ConsumerWidget {
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: context.texts.titleMedium
-                                  ?.copyWith(color: Colors.white),
+                              style: context.texts.titleMedium?.copyWith(
+                                color: Colors.white,
+                              ),
                             ),
                             if (subtitle.isNotEmpty)
                               Text(
                                 subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: context.texts.bodySmall
-                                    ?.copyWith(color: Colors.white70),
+                                style: context.texts.bodySmall?.copyWith(
+                                  color: Colors.white70,
+                                ),
                               ),
                           ],
                         ),

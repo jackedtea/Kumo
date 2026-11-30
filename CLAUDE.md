@@ -298,12 +298,22 @@ Also open:
   the aside. A phone: centred glyph row, Play in `ItemPrimaryActionBar`,
   overview and genres as slivers under the header. `BackdropHeader` is no
   longer used there.
-- **Long presses**: a card in `ServerCardShelf` (Next up, Continue watching)
-  opens `openServerItemDetail` — an episode's series, else the item; an
+- **Long presses**: a card in `ServerCardShelf` (Next up, Continue watching;
+  long press or right click) opens `showResumeCardMenu` — View series (an
+  episode's series via `openServerItemDetail`), else View details. A
+  poster in any `ServerPosterShelf` (Home's Continue reading, Favourites and
+  Recently added rows, a library's Suggestions, search, a book's volumes;
+  `itemMenu` defaults to true) opens
+  `showRecentItemMenu`: Play, Mark as watched/unwatched (read/unread for a
+  book, which gets no Play); `invalidateItemViews` refreshes
+  `latestInViewProvider` and the Continue reading rows for it.
+  A `MusicTile` (music shelves, the music grid, search; `menu` defaults to
+  true) opens `showMusicItemMenu`: Play, Shuffle (not a song), Play next,
+  Add to queue, Instant mix, favourite, Add to playlist (not an artist). An
   episode row on the series screen opens its ⋮ menu (`ItemActionMenu.menuKey`).
   A library tile (`PosterGrid`, long press or right click) opens
   `showLibraryItemMenu` (`library_item_menu.dart`): Play, Shuffle (containers
-  only), Select, Add to collection, Add to playlist. Select puts the grid in
+  only), Mark as watched/unwatched (read/unread for a book; not music), Select, Add to collection, Add to playlist. Select puts the grid in
   multi-select (taps toggle, Back clears, a bar at the foot acts on all).
   Collections are `allCollections` / `addToCollection` / `createCollection`
   on the source, all query-bound on `/Collections`; they need the account's
@@ -311,7 +321,8 @@ Also open:
   tab passes `itemMenu: false`. A season tab (`_SeasonTab`, long press or
   right click; `labelPadding` moved into the tab so the whole tab answers)
   opens `showSeasonMenu`: Play (from the season's next episode), Play all
-  from here (this season and every later one), Shuffle, Add to collection
+  from here (this season and every later one), Shuffle, Mark as
+  watched/unwatched (the whole season; unwatched once all are watched), Add to collection
   (the season by `ServerItem.seasonId`, else its episodes), Add to playlist
   (the episodes), Download all, Select. **Episode multi-select**: Select in
   the season menu picks that season, Select in an episode's ⋮ menu picks
@@ -319,7 +330,9 @@ Also open:
   of ⋮, Back clears. `SelectionBar` (`library_item_menu.dart`, shared with
   the library grid, glyphs scroll on a narrow phone) replaces the Play bar
   while picking: select all (the season on screen), play, shuffle, add to
-  collection, add to playlist, download.
+  collection, add to playlist, download, mark watched (mark unwatched when
+  every pick is watched; `setWatchedAll`, then the selection clears). The
+  library grid's bar has it too (music left out; read/unread for books).
 - **Series rows map to items by position in the same season grouping**
   `seriesDetailFrom` uses (`_episodesBySeason`). Matching on number + title
   sent every season's "Episode 1" to season 1's item.
