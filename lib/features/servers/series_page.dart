@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../servers/media_library_source.dart';
 import '../../widgets/collapsing_header.dart';
 import '../../widgets/detail_header.dart';
+import '../../widgets/expandable_overview.dart';
 import '../../widgets/gradient_art.dart';
 import '../../widgets/poster_tile.dart';
 import '../../widgets/remote_art.dart';
@@ -143,7 +144,7 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (overview.isNotEmpty)
-          _Overview(
+          ExpandableOverview(
             text: overview,
             // More room up here than in a full-width line under the header,
             // and the titles beside it are taller than three lines anyway.
@@ -350,7 +351,7 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                 padding: spacing
                     .screenPadding(context.windowSize)
                     .copyWith(top: spacing.lg),
-                child: _Overview(
+                child: ExpandableOverview(
                   text: item.overview!,
                   expanded: _overviewExpanded,
                   onToggle: () =>
@@ -940,50 +941,3 @@ class _SeriesInfo extends StatelessWidget {
   }
 }
 
-/// The series summary, three lines until it is tapped.
-class _Overview extends StatelessWidget {
-  const _Overview({
-    required this.text,
-    required this.expanded,
-    required this.onToggle,
-    this.lines = 3,
-  });
-
-  final String text;
-
-  /// How many lines show before "More".
-  final int lines;
-  final bool expanded;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colors;
-    final l10n = AppLocalizations.of(context);
-
-    return GestureDetector(
-      onTap: onToggle,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            text,
-            maxLines: expanded ? null : lines,
-            overflow: expanded ? null : TextOverflow.ellipsis,
-            style: context.texts.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            expanded ? l10n.less : l10n.more,
-            style: context.texts.bodyMedium?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

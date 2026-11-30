@@ -14,6 +14,7 @@ import '../../servers/media_library_source.dart';
 import '../../servers/stream_preferences.dart';
 import '../../widgets/backdrop_header.dart';
 import '../../widgets/detail_header.dart';
+import '../../widgets/expandable_overview.dart';
 import 'detail_sections.dart';
 import 'item_action_row.dart';
 import 'media_info_sheet.dart';
@@ -137,7 +138,7 @@ class _EpisodePageState extends ConsumerState<EpisodePage> {
                   ),
                 if ((item.overview ?? '').isNotEmpty) ...<Widget>[
                   SizedBox(height: spacing.lg),
-                  _Overview(
+                  ExpandableOverview(
                     text: item.overview!,
                     expanded: _overviewExpanded,
                     onToggle: () =>
@@ -556,45 +557,3 @@ class _PickerRow extends StatelessWidget {
   }
 }
 
-/// The episode summary, three lines until it is tapped.
-class _Overview extends StatelessWidget {
-  const _Overview({
-    required this.text,
-    required this.expanded,
-    required this.onToggle,
-  });
-
-  final String text;
-  final bool expanded;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return GestureDetector(
-      onTap: onToggle,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            text,
-            maxLines: expanded ? null : 3,
-            overflow: expanded ? null : TextOverflow.ellipsis,
-            style: context.texts.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            expanded ? l10n.less : l10n.more,
-            style: context.texts.bodyMedium?.copyWith(
-              color: context.colors.primary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

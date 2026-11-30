@@ -344,6 +344,20 @@ void main() {
       );
     });
 
+    test('a series or a film never borrows a folder logo', () {
+      for (final String type in <String>['Series', 'Movie']) {
+        final item = serverItemFromJson(<String, dynamic>{
+          'Id': 'x1',
+          'Type': type,
+          'ImageTags': <String, dynamic>{'Primary': 'poster'},
+          'ParentLogoImageTag': 'library-mark',
+          'ParentLogoItemId': 'lib1',
+        });
+
+        expect(logoImageUrlFor(item, base: _base), isNull, reason: type);
+      }
+    });
+
     test('no logo means null, so the header writes the title out', () {
       final item = serverItemFromJson(<String, dynamic>{
         'Id': 'n1',

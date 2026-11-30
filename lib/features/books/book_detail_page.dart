@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../servers/books.dart';
 import '../../servers/media_library_source.dart';
 import '../../widgets/collapsing_header.dart';
+import '../../widgets/expandable_overview.dart';
 import '../../widgets/detail_header.dart';
 import '../../widgets/section_header.dart';
 import '../player/playback_state.dart';
@@ -183,8 +184,9 @@ class _BookDetailPageState extends ConsumerState<BookDetailPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: padding.copyWith(top: spacing.lg),
-                child: _Overview(
+                child: ExpandableOverview(
                   text: item.overview!,
+                  lines: 4,
                   expanded: _overviewExpanded,
                   onToggle: () =>
                       setState(() => _overviewExpanded = !_overviewExpanded),
@@ -244,7 +246,7 @@ class _BookDetailPageState extends ConsumerState<BookDetailPage> {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (overview.isNotEmpty)
-          _Overview(
+          ExpandableOverview(
             text: overview,
             lines: 6,
             expanded: _overviewExpanded,
@@ -294,46 +296,3 @@ class _SeriesShelf extends ConsumerWidget {
   }
 }
 
-class _Overview extends StatelessWidget {
-  const _Overview({
-    required this.text,
-    required this.expanded,
-    required this.onToggle,
-    this.lines = 4,
-  });
-
-  final String text;
-  final int lines;
-  final bool expanded;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colors;
-    final l10n = AppLocalizations.of(context);
-    return GestureDetector(
-      onTap: onToggle,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            text,
-            maxLines: expanded ? null : lines,
-            overflow: expanded ? null : TextOverflow.ellipsis,
-            style: context.texts.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            expanded ? l10n.less : l10n.more,
-            style: context.texts.bodyMedium?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

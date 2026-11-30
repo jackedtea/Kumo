@@ -475,11 +475,16 @@ String? _backdropOwnerId(Map<String, dynamic> json) {
   return null;
 }
 
-/// `ImageTags.Logo`, or the parent's (`ParentLogoImageTag`) where the item
-/// has none of its own — an episode's logo is its series'.
+/// `ImageTags.Logo`, or — for an episode or a season only — the parent's
+/// (`ParentLogoImageTag`), which is its series'.
+///
+/// Anything else borrowing would be wrong: the server walks up from a series
+/// or a film to whatever folder holds a logo, and that is a library's or a
+/// box set's mark, not this title. No logo of its own writes the title out.
 String? _logoImageTag(Map<String, dynamic> json) {
   final tags = json['ImageTags'];
   if (tags is Map && tags['Logo'] is String) return tags['Logo'] as String;
+  if (!_borrowsLogo(json)) return null;
   final parent = json['ParentLogoImageTag'];
   return parent is String ? parent : null;
 }
@@ -488,11 +493,14 @@ String? _logoImageTag(Map<String, dynamic> json) {
 String? _logoOwnerId(Map<String, dynamic> json) {
   final tags = json['ImageTags'];
   if (tags is Map && tags['Logo'] is String) return json['Id'] as String?;
-  if (json['ParentLogoImageTag'] is String) {
+  if (_borrowsLogo(json) && json['ParentLogoImageTag'] is String) {
     return json['ParentLogoItemId'] as String?;
   }
   return null;
 }
+
+bool _borrowsLogo(Map<String, dynamic> json) =>
+    json['Type'] == 'Episode' || json['Type'] == 'Season';
 
 /// Which item the tag [_primaryImageTag] found belongs to.
 ///

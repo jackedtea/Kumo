@@ -361,17 +361,22 @@ Also open:
   that tab in the bar (its own horizontal position only — `Scrollable.ensureVisible`
   would scroll the header too).
 - **Logo in place of the title** (series and movie `DetailHeader`, 2026-11-30):
-  `ImageTags.Logo` (or `ParentLogoImageTag` + `ParentLogoItemId` for an
-  episode) → `ServerItem.logoTag`/`logoOwnerId` → `logoImageUrlFor`, asked as
+  `ImageTags.Logo` (or `ParentLogoImageTag` + `ParentLogoItemId`, for an
+  episode or season **only** — a series or film would borrow a library's or
+  box set's mark) → `ServerItem.logoTag`/`logoOwnerId` → `logoImageUrlFor`, asked as
   `format=Png` to keep the transparency. Only the detail fetch carries it:
   listings limit `enableImageTypes` to Primary. `_TitleLogo` fits it inside
   72 px (phone) / 120 px (wider) and the column's width, never enlarged, with
   a blurred halo in `onSurface` behind it so a white logo reads on a light
-  page and a black one on a dark page. No logo, or one that fails, writes the
-  title out; the screen reader hears the title either way. With a logo the
+  page and a black one on a dark page. No logo, one still loading, or one that
+  fails writes the title out; the screen reader hears the title either way. With a logo the
   titles column (and the wide aside) starts level with the poster's top edge,
   in the backdrop's faded foot, instead of below the seam. The collapsed
   toolbar keeps the text title. Not yet looked at against real logos.
+- **Overviews** on the series, film, episode and book screens are one widget,
+  `ExpandableOverview` (`widgets/expandable_overview.dart`). It measures the
+  text at its width and text scale (`TextPainter.didExceedMaxLines`) and
+  draws More/Less, and answers a tap, only when the text runs past its lines.
 - **External links** (IMDb, TheMovieDb, TheTVDB, Trakt…): `ExternalUrls` on
   the detail fetch only (`_detailFields`), parsed to `ServerItem.links`
   keeping http(s) alone, drawn by `ExternalLinks` (`detail_sections.dart`)

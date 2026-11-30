@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../servers/media_library_source.dart';
 import '../../widgets/collapsing_header.dart';
 import '../../widgets/detail_header.dart';
+import '../../widgets/expandable_overview.dart';
 import 'detail_sections.dart';
 import 'item_action_row.dart';
 import 'media_images.dart';
@@ -133,7 +134,7 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: padding.copyWith(top: spacing.lg),
-                child: _Overview(
+                child: ExpandableOverview(
                   text: movie.overview,
                   expanded: _overviewExpanded,
                   onToggle: _toggleOverview,
@@ -260,7 +261,7 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage> {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (movie.overview.isNotEmpty)
-          _Overview(
+          ExpandableOverview(
             text: movie.overview,
             lines: 6,
             expanded: _overviewExpanded,
@@ -294,50 +295,3 @@ class _ProgressLine extends StatelessWidget {
   }
 }
 
-class _Overview extends StatelessWidget {
-  const _Overview({
-    required this.text,
-    required this.expanded,
-    required this.onToggle,
-    this.lines = 3,
-  });
-
-  final String text;
-
-  /// How many lines show before "More".
-  final int lines;
-  final bool expanded;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colors;
-
-    return GestureDetector(
-      onTap: onToggle,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            text,
-            maxLines: expanded ? null : lines,
-            overflow: expanded ? null : TextOverflow.ellipsis,
-            style: context.texts.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            expanded
-                ? AppLocalizations.of(context).less
-                : AppLocalizations.of(context).more,
-            style: context.texts.bodyMedium?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
