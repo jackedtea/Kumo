@@ -1770,15 +1770,43 @@ class _LibraryPickerSheet extends ConsumerWidget {
     final spacing = context.spacing;
     final scheme = context.colors;
     final l10n = AppLocalizations.of(context);
-    final views = ref.watch(serverViewsProvider).value ?? const <LibraryView>[];
+    final viewsAsync = ref.watch(serverViewsProvider);
+    final views = viewsAsync.value ?? const <LibraryView>[];
 
     return ListView(
       shrinkWrap: true,
       padding: EdgeInsets.only(bottom: spacing.lg),
       children: <Widget>[
         Padding(
-          padding: EdgeInsets.fromLTRB(spacing.xl, 0, spacing.xl, spacing.sm),
-          child: Text(l10n.switchLibrary, style: context.texts.titleLarge),
+          padding: EdgeInsets.fromLTRB(spacing.xl, 0, spacing.md, spacing.sm),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  l10n.switchLibrary,
+                  style: context.texts.titleLarge,
+                ),
+              ),
+              // Asks the server again for every library and its count: a
+              // library added, renamed or filled elsewhere shows up here
+              // without reopening the server.
+              IconButton(
+                tooltip: l10n.refresh,
+                onPressed: viewsAsync.isLoading
+                    ? null
+                    : () {
+                        ref.invalidate(serverViewsProvider);
+                        ref.invalidate(libraryItemCountProvider);
+                      },
+                icon: viewsAsync.isLoading
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
         ),
         for (final LibraryView view in views)
           Builder(

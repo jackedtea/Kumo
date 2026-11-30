@@ -26,6 +26,24 @@ class _Server extends FakeLibrarySource {
   ];
 }
 
+/// Gains a library from the second listing on, as if one were added on the
+/// server while the app was open.
+class _CountingServer extends FakeLibrarySource {
+  const _CountingServer();
+
+  static int calls = 0;
+
+  @override
+  Future<List<LibraryView>> views() async {
+    calls++;
+    return <LibraryView>[
+      const LibraryView(id: 'v1', name: 'Films', kind: 'movies'),
+      const LibraryView(id: 'v2', name: 'Shows', kind: 'tvshows'),
+      if (calls > 1) const LibraryView(id: 'v3', name: 'Music', kind: 'music'),
+    ];
+  }
+}
+
 Future<GoRouter> _pump(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(400, 800);
@@ -77,6 +95,43 @@ void main() {
     await _tapLibraries(tester);
     await _tapLibraries(tester);
     expect(_sheet, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('refresh asks the server for the libraries again', (
+    tester,
+  ) async {
+    _CountingServer.calls = 0;
+    final router = buildRouter();
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          activeServerProvider.overrideWithValue(const _CountingServer()),
+        ],
+        child: KumoApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tapLibraries(tester);
+    await _tapLibraries(tester);
+    expect(_sheet, findsOneWidget);
+    expect(find.text('Films'), findsWidgets);
+    expect(find.text('Music'), findsNothing);
+
+    final before = _CountingServer.calls;
+    await tester.tap(
+      find.descendant(of: _sheet, matching: find.byIcon(Icons.refresh_rounded)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_CountingServer.calls, greaterThan(before));
+    expect(
+      find.descendant(of: _sheet, matching: find.text('Music')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
