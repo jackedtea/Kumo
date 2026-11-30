@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../settings/player_settings.dart';
 
 /// Rotation control cycles through these; the default follows the video's own
 /// aspect rather than the device sensor.
@@ -234,9 +235,21 @@ class PlayerUiController extends Notifier<PlayerUiState> {
     SystemChrome.setPreferredOrientations(orientationsForVideo(w, h));
   }
 
-  void cycleAspect() => state = state.copyWith(aspect: state.aspect.next);
+  /// Opens a video in the aspect mode last chosen, without writing it back.
+  void startWithAspect(AspectMode mode) =>
+      state = state.copyWith(aspect: mode);
 
-  void setAspect(AspectMode mode) => state = state.copyWith(aspect: mode);
+  void cycleAspect() => setAspect(state.aspect.next);
+
+  /// Changes the mode and remembers it in Player settings, so the next film
+  /// opens the same way.
+  void setAspect(AspectMode mode) {
+    state = state.copyWith(aspect: mode);
+    final settings = ref.read(playerSettingsProvider.notifier);
+    unawaited(settings.update(
+      ref.read(playerSettingsProvider).copyWith(aspect: mode),
+    ));
+  }
 
   void toggleStats() =>
       state = state.copyWith(statsVisible: !state.statsVisible);

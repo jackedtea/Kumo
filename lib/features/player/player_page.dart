@@ -122,10 +122,19 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
 
     // Auto is where a fresh player starts anyway; a fixed choice from Player
     // settings is applied before the first frame of the film.
-    final rotation = ref.read(playerSettingsProvider).defaultRotation;
+    final settings = ref.read(playerSettingsProvider);
+    final rotation = settings.defaultRotation;
     if (rotation != RotationMode.auto) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _playerUi.startWith(rotation);
+      });
+    }
+
+    // The zoom mode the last film was left in.
+    final aspect = settings.aspect;
+    if (aspect != AspectMode.fit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _playerUi.startWithAspect(aspect);
       });
     }
 

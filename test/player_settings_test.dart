@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:kumo/features/player/player_ui_state.dart';
 import 'package:kumo/features/settings/player_settings.dart';
 import 'package:kumo/servers/media_library_source.dart';
 import 'package:kumo/l10n/app_localizations.dart';
@@ -138,6 +139,30 @@ void main() {
       expect(restored.syncDeviceVolume, isTrue);
       expect(restored.volumeBoost, 200);
       expect(restored.subtitleTextScale, 1.5);
+    });
+
+    test('the zoom button remembers its mode for the next film', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(playerSettingsProvider);
+      await Future<void>.delayed(Duration.zero);
+
+      container.read(playerUiProvider.notifier).cycleAspect();
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(playerSettingsProvider).aspect, AspectMode.fill);
+
+      final restarted = ProviderContainer();
+      addTearDown(restarted.dispose);
+      restarted.read(playerSettingsProvider);
+      await Future<void>.delayed(Duration.zero);
+      expect(restarted.read(playerSettingsProvider).aspect, AspectMode.fill);
+
+      // Unknown or missing values fall back to fit.
+      expect(PlayerSettings.fromJson(<String, dynamic>{}).aspect,
+          AspectMode.fit);
+      expect(
+          PlayerSettings.fromJson(<String, dynamic>{'aspect': 'zoom'}).aspect,
+          AspectMode.fit);
     });
 
     test('the old auto-skip-intro switch carries over to the intro action',

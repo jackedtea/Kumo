@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../servers/media_library_source.dart';
-import '../player/player_ui_state.dart' show RotationMode;
+import '../player/player_ui_state.dart' show AspectMode, RotationMode;
 import '../player/subtitle_fonts.dart' show defaultSubtitleFont;
 
 /// How mpv should pick a decoder.
@@ -171,6 +171,7 @@ class PlayerSettings {
     this.gapless = GaplessAudio.automatic,
     this.replayGain = ReplayGain.off,
     this.defaultRotation = RotationMode.auto,
+    this.aspect = AspectMode.fit,
     this.subtitleFont = defaultSubtitleFont,
   });
 
@@ -215,6 +216,10 @@ class PlayerSettings {
       defaultRotation: RotationMode.values.firstWhere(
         (r) => r.name == json['defaultRotation'],
         orElse: () => RotationMode.auto,
+      ),
+      aspect: AspectMode.values.firstWhere(
+        (a) => a.name == json['aspect'],
+        orElse: () => AspectMode.fit,
       ),
       subtitleFont: switch (json['subtitleFont']) {
         final String f when f.trim().isNotEmpty => f.trim(),
@@ -314,6 +319,11 @@ class PlayerSettings {
   /// that one film.
   final RotationMode defaultRotation;
 
+  /// How the video fills the surface, remembered from the player's zoom
+  /// button so the next film opens the way the last one was left. Kept on
+  /// this device only: what suits a phone's screen does not suit a TV's.
+  final AspectMode aspect;
+
   /// The typeface for plain-text subtitles (SRT, WebVTT): one the app
   /// carries, or on a desktop any installed font by its family name. ASS
   /// subtitles keep the fonts they name.
@@ -373,6 +383,7 @@ class PlayerSettings {
         'gapless': gapless.name,
         'replayGain': replayGain.name,
         'defaultRotation': defaultRotation.name,
+        'aspect': aspect.name,
         'subtitleFont': subtitleFont,
       };
 
@@ -400,6 +411,7 @@ class PlayerSettings {
     GaplessAudio? gapless,
     ReplayGain? replayGain,
     RotationMode? defaultRotation,
+    AspectMode? aspect,
     String? subtitleFont,
   }) {
     return PlayerSettings(
@@ -431,6 +443,7 @@ class PlayerSettings {
       gapless: gapless ?? this.gapless,
       replayGain: replayGain ?? this.replayGain,
       defaultRotation: defaultRotation ?? this.defaultRotation,
+      aspect: aspect ?? this.aspect,
       subtitleFont: subtitleFont ?? this.subtitleFont,
     );
   }
