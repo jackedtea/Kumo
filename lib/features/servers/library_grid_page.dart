@@ -553,6 +553,7 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
               ),
               if (viewId != null)
                 LetterIndexBar(
+                  bottomClearance: _fabClearance(context),
                   selected: _filter.letter,
                   onSelected: (letter) => setState(
                     () => _filter = _filter.copyWith(letter: letter),
@@ -592,6 +593,7 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
                 ),
               ),
               LetterIndexBar(
+                bottomClearance: _fabClearance(context),
                 selected: _filter.letter,
                 onSelected: (letter) =>
                     setState(() => _filter = _filter.copyWith(letter: letter)),
@@ -722,6 +724,18 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
         filter,
       ],
     );
+  }
+
+  /// How far the floating buttons reach up from the foot of the body, so the
+  /// letter bar beside the grid stops above them instead of under them.
+  double _fabClearance(BuildContext context) {
+    // M3's standard and small FAB sizes; Flutter exports no constant for them.
+    const fab = 56.0;
+    const smallFab = 40.0;
+    final inTab = widget.onSwitchLibrary != null;
+    return kFloatingActionButtonMargin +
+        fab +
+        (inTab ? 0 : smallFab + context.spacing.md);
   }
 
   Future<void> _pickOptions() async {
@@ -2045,7 +2059,12 @@ class LetterIndexBar extends StatefulWidget {
     super.key,
     required this.selected,
     required this.onSelected,
+    this.bottomClearance = 0,
   });
+
+  /// Room left free at the foot for the floating buttons over the same
+  /// corner, which would otherwise cover the last letters.
+  final double bottomClearance;
 
   /// The letter in force, or null for every title.
   final String? selected;
@@ -2090,7 +2109,7 @@ class _LetterIndexBarState extends State<LetterIndexBar> {
         0,
         spacing.xs,
         spacing.xs,
-        spacing.md + context.systemBottomInset,
+        spacing.sm + widget.bottomClearance + context.systemBottomInset,
       ),
       child: Semantics(
         label: l10n.letterIndex,
