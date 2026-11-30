@@ -162,9 +162,11 @@ class _MusicListingViewState extends ConsumerState<MusicListingView>
       ref.watch(libraryColumnsProvider),
       MediaQuery.sizeOf(context).width,
     );
-    final gutter = (spacing.screenHorizontal(context.windowSize) -
-            spacing.hitInset)
-        .clamp(0.0, double.infinity);
+    final gutter =
+        (spacing.screenHorizontal(context.windowSize) - spacing.hitInset).clamp(
+          0.0,
+          double.infinity,
+        );
     final cell = (width - gutter * 2) / columns;
     final side = (cell - spacing.hitInset * 2).clamp(48.0, 400.0);
     final albums = widget.listing == MusicListing.albums;

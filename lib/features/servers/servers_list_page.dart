@@ -32,9 +32,7 @@ class ServersListPage extends ConsumerWidget {
     final registry = ref.watch(serverRegistryProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.switchServer),
-      ),
+      appBar: AppBar(title: Text(l10n.switchServer)),
       floatingActionButton: FloatingActionButton.extended(
         // Distinct, because the rail's action outlives page transitions and
         // collides with a page-level tag otherwise.
@@ -51,15 +49,19 @@ class ServersListPage extends ConsumerWidget {
         ),
         children: <Widget>[
           for (final ServerProfile profile in registry.profiles)
-            _ServerTile(profile: profile, active: profile.id == registry.activeId),
+            _ServerTile(
+              profile: profile,
+              active: profile.id == registry.activeId,
+            ),
           if (registry.profiles.isEmpty)
             Padding(
               padding: EdgeInsets.all(spacing.xl),
               child: Text(
                 l10n.noServersYet,
                 textAlign: TextAlign.center,
-                style: context.texts.bodyMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+                style: context.texts.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           Padding(

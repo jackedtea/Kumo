@@ -155,8 +155,9 @@ class _OptionsDialogState extends ConsumerState<_OptionsDialog> {
 
   /// The search box. Its text is the draft's [LibraryFilter.text], kept in
   /// step on every keystroke so Reset and Apply see what is typed.
-  late final TextEditingController _search =
-      TextEditingController(text: widget.filter.text);
+  late final TextEditingController _search = TextEditingController(
+    text: widget.filter.text,
+  );
 
   void _edit(LibraryFilter next) => setState(() => _draft = next);
 
@@ -184,7 +185,9 @@ class _OptionsDialogState extends ConsumerState<_OptionsDialog> {
     // still in flight rather than behind a spinner covering everything.
     final viewId = widget.viewId;
     final request = viewId == null
-        ? const AsyncValue<LibraryFilterOptions>.data(LibraryFilterOptions.empty)
+        ? const AsyncValue<LibraryFilterOptions>.data(
+            LibraryFilterOptions.empty,
+          )
         : ref.watch(libraryFilterOptionsProvider(viewId));
     final options = request.value ?? LibraryFilterOptions.empty;
 
@@ -207,7 +210,10 @@ class _OptionsDialogState extends ConsumerState<_OptionsDialog> {
               ),
               SizedBox(width: spacing.xs),
               Expanded(
-                child: Text(l10n.sortAndFilter, style: context.texts.titleLarge),
+                child: Text(
+                  l10n.sortAndFilter,
+                  style: context.texts.titleLarge,
+                ),
               ),
             ],
           ),
@@ -263,7 +269,8 @@ class _OptionsDialogState extends ConsumerState<_OptionsDialog> {
                       // the new sort's natural one: a user who chose
                       // Descending meant it.
                       onSelected: (_) => setState(
-                        () => _ordering = LibraryOrdering(sort, _ordering.order),
+                        () =>
+                            _ordering = LibraryOrdering(sort, _ordering.order),
                       ),
                     ),
                 ],
@@ -330,8 +337,11 @@ class _OptionsDialogState extends ConsumerState<_OptionsDialog> {
                         selected: _draft.status.contains(status),
                         onSelected: (on) => _edit(
                           _draft.copyWith(
-                            status:
-                                LibraryFilter.toggled(_draft.status, status, on),
+                            status: LibraryFilter.toggled(
+                              _draft.status,
+                              status,
+                              on,
+                            ),
                           ),
                         ),
                       ),
@@ -423,8 +433,9 @@ class _OptionsDialogState extends ConsumerState<_OptionsDialog> {
                   ),
                   child: Text(
                     l10n.nothingToFilterBy,
-                    style: context.texts.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant),
+                    style: context.texts.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
             ],
@@ -443,17 +454,14 @@ class _OptionsDialogState extends ConsumerState<_OptionsDialog> {
                   onPressed: _isDefault
                       ? null
                       : () => setState(() {
-                            _draft = LibraryFilter.none;
-                            _ordering = _defaultOrdering;
-                            _search.clear();
-                          }),
+                          _draft = LibraryFilter.none;
+                          _ordering = _defaultOrdering;
+                          _search.clear();
+                        }),
                   child: Text(l10n.filterReset),
                 ),
                 const Spacer(),
-                FilledButton(
-                  onPressed: _apply,
-                  child: Text(l10n.filterApply),
-                ),
+                FilledButton(onPressed: _apply, child: Text(l10n.filterApply)),
               ],
             ),
           ),
@@ -533,8 +541,9 @@ class _ValueSection<T> extends StatelessWidget {
               children: <Widget>[
                 Text(
                   '${chosen.length}',
-                  style: context.texts.labelLarge
-                      ?.copyWith(color: context.colors.primary),
+                  style: context.texts.labelLarge?.copyWith(
+                    color: context.colors.primary,
+                  ),
                 ),
                 SizedBox(width: context.spacing.sm),
                 const Icon(Icons.expand_more_rounded),
@@ -568,7 +577,11 @@ class _ChipWrap extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: spacing.lg),
-      child: Wrap(spacing: spacing.sm, runSpacing: spacing.sm, children: children),
+      child: Wrap(
+        spacing: spacing.sm,
+        runSpacing: spacing.sm,
+        children: children,
+      ),
     );
   }
 }
@@ -589,7 +602,9 @@ class _Heading extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: context.texts.titleSmall?.copyWith(color: context.colors.primary),
+        style: context.texts.titleSmall?.copyWith(
+          color: context.colors.primary,
+        ),
       ),
     );
   }

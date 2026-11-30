@@ -147,8 +147,9 @@ class _PinLockPageState extends ConsumerState<PinLockPage> {
                   Text(
                     l10n.pinEnterBody,
                     textAlign: TextAlign.center,
-                    style: context.texts.bodyMedium
-                        ?.copyWith(color: scheme.onSurfaceVariant),
+                    style: context.texts.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                   SizedBox(height: spacing.xl),
                   PinField(
@@ -168,9 +169,8 @@ class _PinLockPageState extends ConsumerState<PinLockPage> {
                     width: double.infinity,
                     height: 52,
                     child: FilledButton(
-                      onPressed: paused ||
-                              _checking ||
-                              _pin.text.length < minPinLength
+                      onPressed:
+                          paused || _checking || _pin.text.length < minPinLength
                           ? null
                           : _unlock,
                       child: _checking
@@ -257,7 +257,10 @@ class PinField extends StatelessWidget {
 }
 
 /// Sets a new PIN on [profile], asking for it twice. True once it is saved.
-Future<bool> showSetPinDialog(BuildContext context, ServerProfile profile) async {
+Future<bool> showSetPinDialog(
+  BuildContext context,
+  ServerProfile profile,
+) async {
   final saved = await showDialog<bool>(
     context: context,
     builder: (_) => _SetPinDialog(profile: profile),
@@ -320,8 +323,9 @@ class _SetPinDialogState extends ConsumerState<_SetPinDialog> {
         children: <Widget>[
           Text(
             l10n.pinSetBody,
-            style: context.texts.bodyMedium
-                ?.copyWith(color: context.colors.onSurfaceVariant),
+            style: context.texts.bodyMedium?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
           ),
           SizedBox(height: spacing.lg),
           PinField(
@@ -348,10 +352,7 @@ class _SetPinDialogState extends ConsumerState<_SetPinDialog> {
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
           child: Text(l10n.cancel),
         ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(l10n.save),
-        ),
+        FilledButton(onPressed: _saving ? null : _save, child: Text(l10n.save)),
       ],
     );
   }
@@ -445,7 +446,11 @@ class _CheckPinDialogState extends ConsumerState<_CheckPinDialog> {
 
 /// The Settings action for [profile]'s PIN: set one, or change or remove
 /// the one it has.
-Future<void> managePin(BuildContext context, WidgetRef ref, ServerProfile profile) async {
+Future<void> managePin(
+  BuildContext context,
+  WidgetRef ref,
+  ServerProfile profile,
+) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
 

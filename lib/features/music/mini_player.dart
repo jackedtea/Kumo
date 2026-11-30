@@ -111,9 +111,7 @@ class MiniPlayer extends ConsumerWidget {
                   IconButton(
                     onPressed: session.togglePlaying,
                     icon: Icon(
-                      playing
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
+                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                       semanticLabel: playing ? l10n.pause : l10n.play,
                     ),
                   ),
@@ -157,9 +155,10 @@ class _MiniProgress extends ConsumerWidget {
       playbackControllerProvider.select((s) {
         final duration = s.duration.inMilliseconds;
         if (duration <= 0) return 0;
-        return (s.position.inMilliseconds * _steps / duration)
-            .round()
-            .clamp(0, _steps);
+        return (s.position.inMilliseconds * _steps / duration).round().clamp(
+          0,
+          _steps,
+        );
       }),
     );
 

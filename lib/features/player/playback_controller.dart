@@ -19,6 +19,7 @@ import '../../servers/media_library_source.dart';
 import '../../servers/server_registry.dart';
 import '../settings/player_settings.dart';
 import '../../sources/media_source.dart';
+import 'decoder_errors.dart';
 import 'device_volume.dart';
 import 'gapless.dart';
 import 'playback_state.dart';
@@ -90,6 +91,17 @@ class PlaybackController extends Notifier<PlaybackState> {
   /// `silent_end.dart`. Re-armed by every tick that moves, so it only goes off
   /// when playback has stopped moving.
   Timer? _silentEnd;
+
+  /// An error mpv logged, held for [decoderErrorGrace] to see whether
+  /// playback survives it (see `decoder_errors.dart`), and the position it
+  /// was logged at.
+  String? _heldError;
+  Duration? _heldErrorAt;
+  Timer? _heldErrorTimer;
+
+  /// Whether the error on screen came from mpv's log rather than from
+  /// opening the file, so playback moving on again may take it back.
+  bool _errorFromDecoder = false;
 
   /// Whether the user, rather than the decoder, paused the file.
   bool _pausedByUser = false;
@@ -186,6 +198,8 @@ class PlaybackController extends Notifier<PlaybackState> {
     _startingTracksApplied = false;
     _pendingServerSubtitle = null;
     _lastPosition = null;
+    _forgetDecoderError();
+    _errorFromDecoder = false;
     _skipped.clear();
     _silentEnd?.cancel();
     _pausedByUser = false;
@@ -333,6 +347,8 @@ class PlaybackController extends Notifier<PlaybackState> {
     _startingTracksApplied = false;
     _pendingServerSubtitle = null;
     _lastPosition = null;
+    _forgetDecoderError();
+    _errorFromDecoder = false;
     _skipped.clear();
     _silentEnd?.cancel();
     _pausedByUser = false;
@@ -1104,6 +1120,7 @@ class PlaybackController extends Notifier<PlaybackState> {
         final previous = _lastPosition;
         _lastPosition = v;
         state = state.copyWith(position: v);
+        _settleDecoderError(onTick: true);
         unawaited(_applySegments(previous, v));
         unawaited(_recordProgress());
         _watchForSilentEnd();
@@ -1170,14 +1187,18 @@ class PlaybackController extends Notifier<PlaybackState> {
       }),
       s.width.listen((_) => state = state.copyWith(stats: _statsFrom(player))),
       s.height.listen((_) => state = state.copyWith(stats: _statsFrom(player))),
-      s.error.listen(
+      s.error.listen((e) {
         // mpv names the stream it could not open, token and all; this line
         // goes on screen and out to a phone remote.
-        (e) => state = state.copyWith(
-          buffering: false,
-          error: redactSecrets(e),
-        ),
-      ),
+        //
+        // Not straight away: media_kit reports every error-level log line,
+        // including a read FFmpeg retries and recovers from, so the line is
+        // held until it is clear playback did not carry on regardless.
+        _heldError = redactSecrets(e);
+        _heldErrorAt = _lastPosition;
+        _heldErrorTimer?.cancel();
+        _heldErrorTimer = Timer(decoderErrorGrace, _settleDecoderError);
+      }),
       s.log.listen((entry) {
         final line = redactSecrets(
           '[${entry.level}] ${entry.prefix}: ${entry.text.trim()}',
@@ -1545,6 +1566,41 @@ class PlaybackController extends Notifier<PlaybackState> {
     unawaited(_teardownAsync());
   }
 
+  /// Decides what to do with an error mpv logged: drop it once playback has
+  /// moved on past it, else show it when [decoderErrorGrace] runs out.
+  /// A position tick ([onTick]) also takes back a decoder error already on
+  /// screen once playback is moving again.
+  void _settleDecoderError({bool onTick = false}) {
+    final outlived = playbackOutlived(at: _heldErrorAt, now: _lastPosition);
+    if (onTick) {
+      if (!outlived) return;
+      if (_heldError != null) _forgetDecoderError();
+      if (_errorFromDecoder && state.error != null) {
+        _errorFromDecoder = false;
+        state = state.copyWith(clearError: true);
+      }
+      return;
+    }
+
+    final message = _heldError;
+    if (message == null || outlived) {
+      _forgetDecoderError();
+      return;
+    }
+    // Paused by hand, the position stands still whether or not the stream
+    // is alive; the next tick after Play decides instead.
+    if (_pausedByUser) return;
+    _forgetDecoderError();
+    _errorFromDecoder = true;
+    state = state.copyWith(buffering: false, error: message);
+  }
+
+  void _forgetDecoderError() {
+    _heldErrorTimer?.cancel();
+    _heldErrorTimer = null;
+    _heldError = null;
+  }
+
   /// Tells a server that playback ended.
   ///
   /// Separate from the throttled progress write because it must happen once
@@ -1648,6 +1704,7 @@ class PlaybackController extends Notifier<PlaybackState> {
 
   Future<void> _teardownAsync() async {
     _silentEnd?.cancel();
+    _forgetDecoderError();
     _gaplessFallback?.cancel();
     _gaplessGeneration++;
     _gapless = null;

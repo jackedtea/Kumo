@@ -52,8 +52,9 @@ class LibraryColumnsController extends Notifier<int> {
   static int _clamp(int v) => v.clamp(minColumns, maxColumns);
 }
 
-final libraryColumnsProvider =
-    NotifierProvider<LibraryColumnsController, int>(LibraryColumnsController.new);
+final libraryColumnsProvider = NotifierProvider<LibraryColumnsController, int>(
+  LibraryColumnsController.new,
+);
 
 /// The setting is what a *phone* shows; a wider window earns more columns.
 ///
@@ -117,8 +118,8 @@ class LibraryCardInfo {
 /// would otherwise open the item to learn.
 final libraryCardInfoProvider =
     NotifierProvider<LibraryCardInfoController, LibraryCardInfo>(
-  LibraryCardInfoController.new,
-);
+      LibraryCardInfoController.new,
+    );
 
 class LibraryCardInfoController extends Notifier<LibraryCardInfo> {
   static const _yearKey = 'library_card_year';

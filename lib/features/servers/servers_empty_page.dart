@@ -27,15 +27,15 @@ class ServersEmptyPage extends StatelessWidget {
     final scheme = context.colors;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context).serverTab),
-      ),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).serverTab)),
       body: Column(
         children: <Widget>[
           Expanded(
             child: Center(
               child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: spacing.xl + spacing.sm),
+                padding: EdgeInsets.symmetric(
+                  horizontal: spacing.xl + spacing.sm,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
@@ -44,7 +44,9 @@ class ServersEmptyPage extends StatelessWidget {
                       height: 96,
                       decoration: BoxDecoration(
                         color: scheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(context.radii.sheet),
+                        borderRadius: BorderRadius.circular(
+                          context.radii.sheet,
+                        ),
                       ),
                       child: Icon(
                         Icons.dns_rounded,
@@ -62,8 +64,9 @@ class ServersEmptyPage extends StatelessWidget {
                     Text(
                       AppLocalizations.of(context).noServerBody,
                       textAlign: TextAlign.center,
-                      style: context.texts.bodyMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant),
+                      style: context.texts.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                     SizedBox(height: spacing.xl + spacing.xs),
                     FilledButton.icon(
@@ -124,8 +127,9 @@ class _InfoCard extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: context.texts.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+              style: context.texts.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],

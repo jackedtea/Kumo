@@ -443,14 +443,15 @@ class _SleepButton extends ConsumerWidget {
     final label = state.stopAfterCurrent
         ? l10n.pausesAfterThisSong
         : sleepAt != null
-            ? l10n.pausesAt(
-                MaterialLocalizations.of(context).formatTimeOfDay(
-                  TimeOfDay.fromDateTime(sleepAt),
-                  alwaysUse24HourFormat:
-                      MediaQuery.alwaysUse24HourFormatOf(context),
-                ),
-              )
-            : l10n.sleepTimer;
+        ? l10n.pausesAt(
+            MaterialLocalizations.of(context).formatTimeOfDay(
+              TimeOfDay.fromDateTime(sleepAt),
+              alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(
+                context,
+              ),
+            ),
+          )
+        : l10n.sleepTimer;
 
     return TextButton.icon(
       style: active
@@ -478,8 +479,8 @@ class _SleepButton extends ConsumerWidget {
     final selected = state.stopAfterCurrent
         ? choices.length - 1
         : state.sleepAt == null
-            ? 0
-            : -1;
+        ? 0
+        : -1;
 
     final chosen = await showModalBottomSheet<(String, Duration?, bool)>(
       context: context,
@@ -492,8 +493,9 @@ class _SleepButton extends ConsumerWidget {
             for (var i = 0; i < choices.length; i++)
               ListTile(
                 title: Text(choices[i].$1),
-                trailing:
-                    i == selected ? const Icon(Icons.check_rounded) : null,
+                trailing: i == selected
+                    ? const Icon(Icons.check_rounded)
+                    : null,
                 onTap: () => Navigator.of(sheetContext).pop(choices[i]),
               ),
           ],
@@ -529,11 +531,7 @@ class _FavouriteButton extends ConsumerWidget {
       ),
       onPressed: () async {
         final messenger = ScaffoldMessenger.of(context);
-        final ok = await setFavourite(
-          ref,
-          item.id,
-          favourite: !item.favourite,
-        );
+        final ok = await setFavourite(ref, item.id, favourite: !item.favourite);
         if (!ok) {
           messenger.showSnackBar(SnackBar(content: Text(l10n.actionFailed)));
         }

@@ -71,15 +71,12 @@ class _MediaInfoSheet extends ConsumerWidget {
             for (final ServerStream stream in playback.streams)
               ListTile(
                 dense: true,
-                leading: Icon(
-                  switch (stream.type) {
-                    ServerStreamType.video => Icons.movie_outlined,
-                    ServerStreamType.audio => Icons.multitrack_audio_rounded,
-                    ServerStreamType.subtitle => Icons.closed_caption_outlined,
-                    ServerStreamType.unknown => Icons.help_outline_rounded,
-                  },
-                  color: scheme.onSurfaceVariant,
-                ),
+                leading: Icon(switch (stream.type) {
+                  ServerStreamType.video => Icons.movie_outlined,
+                  ServerStreamType.audio => Icons.multitrack_audio_rounded,
+                  ServerStreamType.subtitle => Icons.closed_caption_outlined,
+                  ServerStreamType.unknown => Icons.help_outline_rounded,
+                }, color: scheme.onSurfaceVariant),
                 title: Text(stream.label),
                 subtitle: Text(
                   <String>[
@@ -119,8 +116,9 @@ class _Fact extends StatelessWidget {
             width: 96,
             child: Text(
               label,
-              style: context.texts.bodySmall
-                  ?.copyWith(color: context.colors.onSurfaceVariant),
+              style: context.texts.bodySmall?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(child: Text(value, style: context.texts.bodySmall)),

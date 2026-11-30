@@ -505,7 +505,8 @@ class _AddServerSheetState extends ConsumerState<AddServerSheet> {
                     icon: Icons.alt_route_rounded,
                     // What the server says its own LAN address is: the one
                     // most worth adding beside a public address.
-                    hint: _server?.localAddress ?? 'https://jellyfin.example.com',
+                    hint:
+                        _server?.localAddress ?? 'https://jellyfin.example.com',
                   ),
                 ),
                 Padding(

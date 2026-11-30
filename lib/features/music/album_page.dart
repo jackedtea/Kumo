@@ -75,7 +75,9 @@ class AlbumPage extends ConsumerWidget {
           ? MusicPlayBar(onPlay: onPlay, onShuffle: onShuffle)
           : null,
       body: ListView(
-        padding: EdgeInsets.only(bottom: spacing.xl + context.systemBottomInset),
+        padding: EdgeInsets.only(
+          bottom: spacing.xl + context.systemBottomInset,
+        ),
         children: <Widget>[
           _AlbumHeader(
             album: album,
@@ -97,8 +99,7 @@ class AlbumPage extends ConsumerWidget {
                   ),
           for (final (int i, ServerItem track) in tracks.indexed) ...<Widget>[
             if (discs.length > 1 &&
-                (i == 0 ||
-                    tracks[i - 1].discNumber != track.discNumber))
+                (i == 0 || tracks[i - 1].discNumber != track.discNumber))
               SectionHeader(title: l10n.discNumber(track.discNumber ?? 1)),
             TrackRow(
               track: track,
@@ -137,7 +138,9 @@ class _AlbumHeader extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final compact = context.windowSize == WindowSize.compact;
     final gutter = spacing.screenHorizontal(context.windowSize);
-    final align = compact ? CrossAxisAlignment.center : CrossAxisAlignment.start;
+    final align = compact
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start;
     final textAlign = compact ? TextAlign.center : TextAlign.start;
 
     final runtime = tracks.fold<Duration>(

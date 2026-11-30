@@ -15,8 +15,10 @@ import '../servers/server_library.dart';
 ///
 /// Dropped with Now playing: asking again for the next visit costs one small
 /// request, and a cache of every song ever opened would cost more.
-final songLyricsProvider =
-    FutureProvider.autoDispose.family<Lyrics?, String>((ref, itemId) async {
+final songLyricsProvider = FutureProvider.autoDispose.family<Lyrics?, String>((
+  ref,
+  itemId,
+) async {
   final source = ref.watch(activeServerProvider);
   if (source == null) return null;
   return source.lyrics(itemId);
@@ -40,8 +42,8 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
   late List<GlobalKey> _keys = _keysFor(widget.lyrics);
 
   static List<GlobalKey> _keysFor(Lyrics lyrics) => <GlobalKey>[
-        for (var i = 0; i < lyrics.lines.length; i++) GlobalKey(),
-      ];
+    for (var i = 0; i < lyrics.lines.length; i++) GlobalKey(),
+  ];
 
   @override
   void didUpdateWidget(LyricsView old) {
@@ -111,15 +113,15 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
                 color: !lyrics.synced
                     ? scheme.onSurface
                     : i == current
-                        ? scheme.primary
-                        : scheme.onSurfaceVariant.withValues(
-                            alpha: current != null && i < current ? 0.5 : 0.8,
-                          ),
+                    ? scheme.primary
+                    : scheme.onSurfaceVariant.withValues(
+                        alpha: current != null && i < current ? 0.5 : 0.8,
+                      ),
               ),
               onTap: lyrics.synced
                   ? () => ref
-                      .read(playbackControllerProvider.notifier)
-                      .seek(lines[i].start!)
+                        .read(playbackControllerProvider.notifier)
+                        .seek(lines[i].start!)
                   : null,
             ),
         ],

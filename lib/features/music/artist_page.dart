@@ -87,7 +87,9 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
           ? MusicPlayBar(onPlay: onPlay, onShuffle: onShuffle)
           : null,
       body: ListView(
-        padding: EdgeInsets.only(bottom: spacing.xl + context.systemBottomInset),
+        padding: EdgeInsets.only(
+          bottom: spacing.xl + context.systemBottomInset,
+        ),
         children: <Widget>[
           BackdropHeader(
             seed: title,
@@ -151,9 +153,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
                   child: TextButton(
                     onPressed: () =>
                         setState(() => _showAllTracks = !_showAllTracks),
-                    child: Text(
-                      _showAllTracks ? l10n.less : l10n.seeAllTracks,
-                    ),
+                    child: Text(_showAllTracks ? l10n.less : l10n.seeAllTracks),
                   ),
                 ),
               ),
