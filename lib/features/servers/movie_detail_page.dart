@@ -149,7 +149,8 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage> {
           if (compact && item.genres.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.only(bottom: spacing.sm),
+                // Apart from the overview above, as on a wide window.
+                padding: EdgeInsets.only(top: spacing.md, bottom: spacing.sm),
                 child: TagStrip(tags: item.genres, padding: padding),
               ),
             ),
