@@ -3178,6 +3178,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get filterParentalRatings => 'Phân loại độ tuổi';
 
   @override
+  String filterStartsWith(String letter) {
+    return 'Bắt đầu bằng $letter';
+  }
+
+  @override
+  String get letterIndex => 'Lọc theo chữ cái đầu';
+
+  @override
   String get filterTags => 'Thẻ';
 
   @override

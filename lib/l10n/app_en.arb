@@ -1060,6 +1060,13 @@
   "filterYears": "Years",
   "filterSearch": "Search this library",
   "filterSearchClear": "Clear search",
+  "filterStartsWith": "Starts with {letter}",
+  "@filterStartsWith": {
+    "placeholders": {
+      "letter": {"type": "String"}
+    }
+  },
+  "letterIndex": "Filter by first letter",
   "filterPlayed": "Watched",
   "filterUnplayed": "Unwatched",
   "filterFavourite": "Favourites",

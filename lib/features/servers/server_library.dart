@@ -1083,7 +1083,9 @@ String? cardCount(ServerItem item, AppLocalizations l10n) {
     _ => null,
   };
   if (n == null || n <= 0) return null;
-  return item.kind == ServerItemKind.series ? l10n.episodeCountShort(n) : '$n';
+  // The bare number: the badge sits on a series poster, so "ep" said nothing
+  // the artwork did not.
+  return '$n';
 }
 
 /// A card on the Continue-watching or Next-up shelf.

@@ -99,8 +99,8 @@ void main() {
       expect(find.text('2019–2023 · Ended'), findsOneWidget);
       expect(find.text('2024 · Continuing'), findsOneWidget);
       // Episodes across every season, not ChildCount's seasons.
-      expect(find.text('40 ep'), findsOneWidget);
-      expect(find.text('12 ep'), findsOneWidget);
+      expect(find.text('40'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
     });
   }
 
@@ -113,7 +113,7 @@ void main() {
     expect(find.textContaining('Ended'), findsNothing);
 
     await _toggle(tester, 'Number of items');
-    expect(find.text('40 ep'), findsNothing);
+    expect(find.text('40'), findsNothing);
 
     await _toggle(tester, 'Year');
     expect(find.text('2019–2023'), findsNothing);

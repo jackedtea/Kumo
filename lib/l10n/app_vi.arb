@@ -1024,6 +1024,8 @@
   "filterYears": "Năm",
   "filterSearch": "Tìm trong thư viện này",
   "filterSearchClear": "Xoá tìm kiếm",
+  "filterStartsWith": "Bắt đầu bằng {letter}",
+  "letterIndex": "Lọc theo chữ cái đầu",
   "filterPlayed": "Đã xem",
   "filterUnplayed": "Chưa xem",
   "filterFavourite": "Yêu thích",

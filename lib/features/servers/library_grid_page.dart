@@ -5,6 +5,7 @@
 
 import '../admin/admin_item_actions.dart' show AdminItemMenu;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -538,12 +539,26 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
         // of posters off the tab bar when no filter chips sit between them.
         if (_filter.isEmpty) SizedBox(height: context.spacing.sm),
         Expanded(
-          child: PosterGrid(
-            items: items,
-            loading: request.isLoading && items.isEmpty,
-            loadingMore: grid.loadingMore,
-            onNearEnd: grid.canLoadMore ? () => _loadMore(grid) : null,
-            onTap: (item) => openServerItem(context, item),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: PosterGrid(
+                  items: items,
+                  loading: request.isLoading && items.isEmpty,
+                  loadingMore: grid.loadingMore,
+                  onNearEnd: grid.canLoadMore ? () => _loadMore(grid) : null,
+                  onTap: (item) => openServerItem(context, item),
+                ),
+              ),
+              if (viewId != null)
+                LetterIndexBar(
+                  selected: _filter.letter,
+                  onSelected: (letter) => setState(
+                    () => _filter = _filter.copyWith(letter: letter),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
@@ -562,14 +577,26 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
         ),
         if (_filter.isEmpty) SizedBox(height: context.spacing.sm),
         Expanded(
-          child: MusicListingView(
-            listing: listing,
-            query: LibraryQuery(
-              viewId,
-              _ordering.sort,
-              order: _ordering.order,
-              filter: _filter,
-            ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: MusicListingView(
+                  listing: listing,
+                  query: LibraryQuery(
+                    viewId,
+                    _ordering.sort,
+                    order: _ordering.order,
+                    filter: _filter,
+                  ),
+                ),
+              ),
+              LetterIndexBar(
+                selected: _filter.letter,
+                onSelected: (letter) =>
+                    setState(() => _filter = _filter.copyWith(letter: letter)),
+              ),
+            ],
           ),
         ),
       ],
@@ -1893,6 +1920,8 @@ class _ActiveFilters extends StatelessWidget {
     );
 
     final chips = <Widget>[
+      if (filter.letter case final String letter)
+        chip(l10n.filterStartsWith(letter), filter.copyWith(letter: null)),
       if (filter.text.isNotEmpty)
         InputChip(
           avatar: const Icon(Icons.search_rounded),
@@ -2002,4 +2031,162 @@ class _GridPages {
   final bool failed;
 
   bool get canLoadMore => more && !loadingMore && !failed && request.hasValue;
+}
+
+/// The `#`, A–Z strip down the right of the grid. A tap narrows the grid to
+/// titles starting with that letter and a second tap on it lets go; a drag
+/// runs down the strip and settles on the letter it is lifted from, so one
+/// request goes out rather than one per letter passed over.
+///
+/// The server does the narrowing (`nameStartsWith`), like every other filter:
+/// jumping within the pages already loaded would find nothing past them.
+class LetterIndexBar extends StatefulWidget {
+  const LetterIndexBar({
+    super.key,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  /// The letter in force, or null for every title.
+  final String? selected;
+
+  /// Called with the letter chosen, or null to clear it.
+  final ValueChanged<String?> onSelected;
+
+  static const List<String> letters = <String>[
+    LibraryFilter.nonLetter,
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', //
+    'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+  ];
+
+  @override
+  State<LetterIndexBar> createState() => _LetterIndexBarState();
+}
+
+class _LetterIndexBarState extends State<LetterIndexBar> {
+  /// The letter under a finger mid-drag, drawn as chosen before it is.
+  String? _dragging;
+
+  String _letterAt(double dy, double height) {
+    final i = (dy / height * LetterIndexBar.letters.length).floor().clamp(
+      0,
+      LetterIndexBar.letters.length - 1,
+    );
+    return LetterIndexBar.letters[i];
+  }
+
+  void _tap(String letter) =>
+      widget.onSelected(letter == widget.selected ? null : letter);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    final spacing = context.spacing;
+    final l10n = AppLocalizations.of(context);
+    final shown = _dragging ?? widget.selected;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        0,
+        spacing.xs,
+        spacing.xs,
+        spacing.md + context.systemBottomInset,
+      ),
+      child: Semantics(
+        label: l10n.letterIndex,
+        container: true,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: scheme.surfaceContainerHighest,
+            shape: const StadiumBorder(),
+          ),
+          child: SizedBox(
+            width: 28,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final height = constraints.maxHeight;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (d) => _tap(_letterAt(d.localPosition.dy, height)),
+                  onVerticalDragStart: (d) => setState(
+                    () => _dragging = _letterAt(d.localPosition.dy, height),
+                  ),
+                  onVerticalDragUpdate: (d) {
+                    final letter = _letterAt(d.localPosition.dy, height);
+                    if (letter != _dragging) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _dragging = letter);
+                    }
+                  },
+                  onVerticalDragEnd: (_) {
+                    final letter = _dragging;
+                    setState(() => _dragging = null);
+                    if (letter != null && letter != widget.selected) {
+                      widget.onSelected(letter);
+                    }
+                  },
+                  onVerticalDragCancel: () => setState(() => _dragging = null),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: spacing.xs),
+                    child: Column(
+                      children: <Widget>[
+                        for (final String letter in LetterIndexBar.letters)
+                          Expanded(
+                            child: _LetterCell(
+                              letter: letter,
+                              selected: letter == shown,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LetterCell extends StatelessWidget {
+  const _LetterCell({required this.letter, required this.selected});
+
+  final String letter;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    final style = Theme.of(context).textTheme.labelMedium;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Center(
+        child: FittedBox(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected ? scheme.primary : Colors.transparent,
+            ),
+            child: SizedBox.square(
+              dimension: 22,
+              child: Center(
+                child: Text(
+                  letter,
+                  style: style?.copyWith(
+                    color: selected
+                        ? scheme.onPrimary
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

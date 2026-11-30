@@ -612,7 +612,8 @@ String sortOrderFor(ServerSort sort, [SortOrder? order]) {
 /// `OfficialRatings` are **pipe**-separated, because a comma is a character
 /// that occurs inside one of those values; `Filters` and `Years` are
 /// comma-separated, being closed vocabularies where it cannot. Each feature
-/// is its own boolean parameter rather than a member of a set.
+/// is its own boolean parameter rather than a member of a set. The index
+/// bar's letter is `nameStartsWith`.
 ///
 /// Every list is sorted on the way out. Nothing on screen depends on the
 /// order, but an identical filter has to produce an identical URL or the
@@ -632,6 +633,13 @@ Map<String, String> filterParams(LibraryFilter filter) {
     if (filter.years.isNotEmpty)
       'years': (filter.years.toList()..sort()).join(','),
     if (filter.text.isNotEmpty) 'searchTerm': filter.text,
+    // `#` is everything that sorts before A — digits and symbols — which the
+    // server can only be asked as "less than A".
+    if (filter.letter case final String letter)
+      if (letter == LibraryFilter.nonLetter)
+        'nameLessThan': 'A'
+      else
+        'nameStartsWith': letter,
   };
 }
 

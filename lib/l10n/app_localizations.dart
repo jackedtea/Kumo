@@ -5792,6 +5792,18 @@ abstract class AppLocalizations {
   /// **'Clear search'**
   String get filterSearchClear;
 
+  /// No description provided for @filterStartsWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with {letter}'**
+  String filterStartsWith(String letter);
+
+  /// No description provided for @letterIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by first letter'**
+  String get letterIndex;
+
   /// No description provided for @filterPlayed.
   ///
   /// In en, this message translates to:

@@ -3193,6 +3193,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterParentalRatings => 'Parental ratings';
 
   @override
+  String filterStartsWith(String letter) {
+    return 'Starts with $letter';
+  }
+
+  @override
+  String get letterIndex => 'Filter by first letter';
+
+  @override
   String get filterTags => 'Tags';
 
   @override
