@@ -368,7 +368,9 @@ Also open:
   72 px (phone) / 120 px (wider) and the column's width, never enlarged, with
   a blurred halo in `onSurface` behind it so a white logo reads on a light
   page and a black one on a dark page. No logo, or one that fails, writes the
-  title out; the screen reader hears the title either way. The collapsed
+  title out; the screen reader hears the title either way. With a logo the
+  titles column (and the wide aside) starts level with the poster's top edge,
+  in the backdrop's faded foot, instead of below the seam. The collapsed
   toolbar keeps the text title. Not yet looked at against real logos.
 - **External links** (IMDb, TheMovieDb, TheTVDB, Trakt…): `ExternalUrls` on
   the detail fetch only (`_detailFields`), parsed to `ServerItem.links`

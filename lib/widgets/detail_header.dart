@@ -93,6 +93,13 @@ class DetailHeader extends StatelessWidget {
     // the titles beside it still land on the page's own surface.
     final overlap = posterHeight * 0.18;
 
+    // A logo starts level with the poster's top edge, in the strip where the
+    // backdrop has already faded into the page; written-out titles start
+    // below the seam, on the page's own surface, however many lines they
+    // run to.
+    final hasLogo = logoUrl != null;
+    final titlesTop = hasLogo ? 0.0 : overlap + spacing.sm;
+
     final second = originalTitle?.trim() ?? '';
     final showsSecond = second.isNotEmpty && second != title;
 
@@ -108,8 +115,9 @@ class DetailHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       // From the top on a wide window, level with the overview beside it:
       // centred against the taller poster, the titles sat lower than the
-      // paragraph next to them and the two columns read as misaligned.
-      mainAxisAlignment: wide
+      // paragraph next to them and the two columns read as misaligned. From
+      // the top with a logo too, which is meant to sit level with the poster.
+      mainAxisAlignment: wide || hasLogo
           ? MainAxisAlignment.start
           : MainAxisAlignment.center,
       crossAxisAlignment: wide
@@ -212,15 +220,12 @@ class DetailHeader extends StatelessWidget {
                         Expanded(
                           flex: 5,
                           child: Padding(
-                            // Down past the seam the poster straddles, so the
-                            // titles start on the page's own surface however
-                            // many lines they run to.
-                            padding: EdgeInsets.only(top: overlap + spacing.sm),
+                            padding: EdgeInsets.only(top: titlesTop),
                             child: ConstrainedBox(
                               // Short titles centre against what is left of
                               // the poster instead of hanging from its top.
                               constraints: BoxConstraints(
-                                minHeight: posterHeight - overlap - spacing.sm,
+                                minHeight: posterHeight - titlesTop,
                               ),
                               child: titles,
                             ),
@@ -233,9 +238,8 @@ class DetailHeader extends StatelessWidget {
                             // wants a longer line than a name does.
                             flex: 6,
                             child: Padding(
-                              padding: EdgeInsets.only(
-                                top: overlap + spacing.sm,
-                              ),
+                              // Level with the titles beside it.
+                              padding: EdgeInsets.only(top: titlesTop),
                               child: aside,
                             ),
                           ),
