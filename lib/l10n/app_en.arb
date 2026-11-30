@@ -1057,6 +1057,8 @@
   "filterSearch": "Search this library",
   "filterSearchClear": "Clear search",
   "letterIndex": "Jump to letter",
+  "letterBar": "Letter bar",
+  "letterBarSub": "Jump by first letter down the side of a list sorted by name",
   "filterPlayed": "Watched",
   "filterUnplayed": "Unwatched",
   "filterFavourite": "Favourites",

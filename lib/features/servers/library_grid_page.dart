@@ -553,7 +553,7 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
                   onTap: (item) => openServerItem(context, item),
                 ),
               ),
-              if (viewId != null && _byName)
+              if (viewId != null && _letterBarWanted)
                 LetterIndexBar(
                   onLetter: (letter) => setState(() => _jumpLetter = letter),
                 ),
@@ -591,7 +591,7 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
                   ),
                 ),
               ),
-              if (_byName)
+              if (_letterBarWanted)
                 LetterIndexBar(
                   onLetter: (letter) => setState(
                     () => _musicJump = (letter: letter, serial: _jumps++),
@@ -741,7 +741,10 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
   /// Whether the letter strip is beside the listing on screen: a grid or
   /// music tab with a library behind it, sorted by name.
   bool get _letterBarShown =>
-      _onGrid && widget.viewId != null && _byName;
+      _onGrid && widget.viewId != null && _letterBarWanted;
+
+  /// Sorted by name, and the strip not switched off in View options.
+  bool get _letterBarWanted => _byName && ref.watch(letterBarProvider);
 
   /// Whether the listing is sorted by name, the one order a letter strip
   /// can find its way around.
@@ -1739,6 +1742,12 @@ class _ViewSheet extends ConsumerWidget {
                     false,
                 onChanged: (on) => _setGrouping(context, ref, groupingId, on),
               ),
+            SwitchListTile(
+              title: Text(l10n.letterBar),
+              subtitle: Text(l10n.letterBarSub),
+              value: ref.watch(letterBarProvider),
+              onChanged: (on) => ref.read(letterBarProvider.notifier).set(on),
+            ),
             heading(l10n.showOnCards),
             SwitchListTile(
               title: SettingsTitle(l10n.cardYear, onServer: true),

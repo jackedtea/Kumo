@@ -3181,6 +3181,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get letterIndex => 'Nhảy tới chữ cái';
 
   @override
+  String get letterBar => 'Thanh chữ cái';
+
+  @override
+  String get letterBarSub =>
+      'Nhảy theo chữ cái đầu ở cạnh danh sách khi sắp xếp theo tên';
+
+  @override
   String get filterPlayed => 'Đã xem';
 
   @override

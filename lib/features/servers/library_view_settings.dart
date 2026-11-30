@@ -167,3 +167,35 @@ class LibraryCardInfoController extends Notifier<LibraryCardInfo> {
     await prefs.setBool(_statusKey, next.status);
   }
 }
+
+/// Whether the `#`, A–Z strip runs down a name-sorted listing. On by default;
+/// device-local like the column count, since it is about this screen's room.
+class LetterBarController extends Notifier<bool> {
+  static const _prefsKey = 'library_letter_bar_v1';
+
+  @override
+  bool build() {
+    Future<void>.microtask(_restore);
+    return true;
+  }
+
+  Future<void> _restore() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getBool(_prefsKey);
+      if (stored != null) state = stored;
+    } catch (e) {
+      debugPrint('Unreadable letter bar setting, using the default: $e');
+    }
+  }
+
+  Future<void> set(bool on) async {
+    state = on;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefsKey, on);
+  }
+}
+
+final letterBarProvider = NotifierProvider<LetterBarController, bool>(
+  LetterBarController.new,
+);

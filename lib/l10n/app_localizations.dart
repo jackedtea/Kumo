@@ -5774,6 +5774,18 @@ abstract class AppLocalizations {
   /// **'Jump to letter'**
   String get letterIndex;
 
+  /// No description provided for @letterBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter bar'**
+  String get letterBar;
+
+  /// No description provided for @letterBarSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump by first letter down the side of a list sorted by name'**
+  String get letterBarSub;
+
   /// No description provided for @filterPlayed.
   ///
   /// In en, this message translates to:

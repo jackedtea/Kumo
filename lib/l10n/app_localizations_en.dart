@@ -3196,6 +3196,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get letterIndex => 'Jump to letter';
 
   @override
+  String get letterBar => 'Letter bar';
+
+  @override
+  String get letterBarSub =>
+      'Jump by first letter down the side of a list sorted by name';
+
+  @override
   String get filterPlayed => 'Watched';
 
   @override

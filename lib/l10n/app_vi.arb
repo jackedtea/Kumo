@@ -1021,6 +1021,8 @@
   "filterSearch": "Tìm trong thư viện này",
   "filterSearchClear": "Xoá tìm kiếm",
   "letterIndex": "Nhảy tới chữ cái",
+  "letterBar": "Thanh chữ cái",
+  "letterBarSub": "Nhảy theo chữ cái đầu ở cạnh danh sách khi sắp xếp theo tên",
   "filterPlayed": "Đã xem",
   "filterUnplayed": "Chưa xem",
   "filterFavourite": "Yêu thích",
