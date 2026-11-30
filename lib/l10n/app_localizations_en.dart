@@ -3193,12 +3193,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterSearchClear => 'Clear search';
 
   @override
-  String filterStartsWith(String letter) {
-    return 'Starts with $letter';
-  }
-
-  @override
-  String get letterIndex => 'Filter by first letter';
+  String get letterIndex => 'Jump to letter';
 
   @override
   String get filterPlayed => 'Watched';
@@ -3408,6 +3403,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sortArtist => 'Artist';
+
+  @override
+  String get sortIgnoreArticles => 'Ignore leading articles';
+
+  @override
+  String get sortIgnoreArticlesHint =>
+      'Sort “The Witcher” under W rather than T (A, An, The).';
 
   @override
   String discNumber(int number) {

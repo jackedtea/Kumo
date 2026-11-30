@@ -465,6 +465,9 @@ void main() {
 
     test('names sort ascending, everything time-based descending', () {
       expect(sortByFor(ServerSort.name), 'SortName');
+      expect(sortByFor(ServerSort.nameWithArticles), 'Name');
+      expect(serverSortFromSortBy('Name'), ServerSort.nameWithArticles);
+      expect(sortOrderFor(ServerSort.nameWithArticles), 'Ascending');
       expect(sortOrderFor(ServerSort.name), 'Ascending');
       expect(sortByFor(ServerSort.dateAdded), 'DateCreated');
       expect(sortOrderFor(ServerSort.dateAdded), 'Descending');

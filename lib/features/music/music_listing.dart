@@ -10,6 +10,7 @@ import '../../app/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../../servers/media_library_source.dart';
 import '../../widgets/poster_tile.dart';
+import '../servers/letter_index.dart';
 import '../servers/library_view_settings.dart';
 import '../servers/server_library.dart';
 import 'music_widgets.dart';
@@ -24,10 +25,14 @@ class MusicListingView extends ConsumerStatefulWidget {
     super.key,
     required this.listing,
     required this.query,
+    this.jump,
   });
 
   final MusicListing listing;
   final LibraryQuery query;
+
+  /// A letter to scroll to, from the strip beside the listing.
+  final LetterJump? jump;
 
   @override
   ConsumerState<MusicListingView> createState() => _MusicListingViewState();
@@ -43,11 +48,78 @@ class _MusicListingViewState extends ConsumerState<MusicListingView>
   @override
   bool get wantKeepAlive => true;
 
+  final _scroll = ScrollController();
+
+  /// Rides on the row or tile [_revealIndex] names, so it can be found once
+  /// the list has built it.
+  final _revealKey = GlobalKey();
+  int? _revealIndex;
+
+  /// The letter the listing is on its way to while pages load, if any.
+  String? _jumpLetter;
+
   @override
   void didUpdateWidget(MusicListingView old) {
     super.didUpdateWidget(old);
     if (old.query != widget.query) _pages = 1;
+    final jump = widget.jump;
+    if (jump != null && jump.serial != old.jump?.serial) {
+      _jumpLetter = jump.letter;
+    }
   }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Moves towards [_jumpLetter]: to the first item under it once that is
+  /// loaded, else another page. Run from build, so its changes wait for the
+  /// frame.
+  void _followJump(
+    List<ServerItem> items, {
+    required bool canLoadMore,
+    required bool loading,
+  }) {
+    final letter = _jumpLetter;
+    if (letter == null || items.isEmpty) return;
+
+    final query = widget.query;
+    final descending =
+        (query.order ?? query.sort.naturalOrder) == SortOrder.descending;
+    final found = letterIndexIn(
+      items,
+      letter,
+      descending: descending,
+      keepArticles: query.sort == ServerSort.nameWithArticles,
+    );
+    if (found == null && canLoadMore) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _jumpLetter == letter) setState(() => _pages++);
+      });
+      return;
+    }
+    if (found == null && loading) return;
+    // Past everything there is (or a page failed): the end is the nearest.
+    final index = found ?? items.length - 1;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _jumpLetter != letter) return;
+      setState(() {
+        _jumpLetter = null;
+        _revealIndex = index;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        revealKeyed(_scroll, _revealKey, index: index, count: items.length);
+      });
+    });
+  }
+
+  /// [child], carrying the reveal key when it is the item at [i].
+  Widget _keyed(int i, Widget child) =>
+      i == _revealIndex ? KeyedSubtree(key: _revealKey, child: child) : child;
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +169,12 @@ class _MusicListingViewState extends ConsumerState<MusicListingView>
       );
     }
 
+    _followJump(
+      items,
+      canLoadMore: !finished && !loading && !failed,
+      loading: loading,
+    );
+
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         // A page that failed is not asked for again by every scroll tick;
@@ -112,6 +190,7 @@ class _MusicListingViewState extends ConsumerState<MusicListingView>
       },
       child: LayoutBuilder(
         builder: (context, constraints) => CustomScrollView(
+          controller: _scroll,
           slivers: <Widget>[
             widget.listing == MusicListing.tracks
                 ? _songs(items)
@@ -143,14 +222,17 @@ class _MusicListingViewState extends ConsumerState<MusicListingView>
       itemBuilder: (context, i) {
         final track = items[i];
         final credits = <String>[?track.artistLine, ?track.album].join(' · ');
-        return TrackRow(
-          track: track,
-          showArt: true,
-          subtitle: credits.isEmpty ? null : credits,
-          // The songs loaded so far, not the library's: a queue is held in
-          // memory, and tens of thousands of entries is not a thing to hold
-          // because someone tapped one song.
-          onTap: () => playMusicQueue(context, ref, items, startIndex: i),
+        return _keyed(
+          i,
+          TrackRow(
+            track: track,
+            showArt: true,
+            subtitle: credits.isEmpty ? null : credits,
+            // The songs loaded so far, not the library's: a queue is held in
+            // memory, and tens of thousands of entries is not a thing to hold
+            // because someone tapped one song.
+            onTap: () => playMusicQueue(context, ref, items, startIndex: i),
+          ),
         );
       },
     );
@@ -185,12 +267,15 @@ class _MusicListingViewState extends ConsumerState<MusicListingView>
           ),
         ),
         itemCount: items.length,
-        itemBuilder: (context, i) => MusicTile(
-          item: items[i],
-          side: side,
-          // Who made the album: on a shelf of records, that is the fact a
-          // year is not.
-          caption: albums ? items[i].artistLine ?? '' : null,
+        itemBuilder: (context, i) => _keyed(
+          i,
+          MusicTile(
+            item: items[i],
+            side: side,
+            // Who made the album: on a shelf of records, that is the fact a
+            // year is not.
+            caption: albums ? items[i].artistLine ?? '' : null,
+          ),
         ),
       ),
     );

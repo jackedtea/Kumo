@@ -3178,12 +3178,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get filterSearchClear => 'Xoá tìm kiếm';
 
   @override
-  String filterStartsWith(String letter) {
-    return 'Bắt đầu bằng $letter';
-  }
-
-  @override
-  String get letterIndex => 'Lọc theo chữ cái đầu';
+  String get letterIndex => 'Nhảy tới chữ cái';
 
   @override
   String get filterPlayed => 'Đã xem';
@@ -3392,6 +3387,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sortArtist => 'Nghệ sĩ';
+
+  @override
+  String get sortIgnoreArticles => 'Bỏ qua mạo từ đầu';
+
+  @override
+  String get sortIgnoreArticlesHint =>
+      'Xếp “The Witcher” vào W thay vì T (A, An, The).';
 
   @override
   String discNumber(int number) {

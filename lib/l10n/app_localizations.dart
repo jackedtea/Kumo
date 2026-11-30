@@ -5768,16 +5768,10 @@ abstract class AppLocalizations {
   /// **'Clear search'**
   String get filterSearchClear;
 
-  /// No description provided for @filterStartsWith.
-  ///
-  /// In en, this message translates to:
-  /// **'Starts with {letter}'**
-  String filterStartsWith(String letter);
-
   /// No description provided for @letterIndex.
   ///
   /// In en, this message translates to:
-  /// **'Filter by first letter'**
+  /// **'Jump to letter'**
   String get letterIndex;
 
   /// No description provided for @filterPlayed.
@@ -6157,6 +6151,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Artist'**
   String get sortArtist;
+
+  /// No description provided for @sortIgnoreArticles.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore leading articles'**
+  String get sortIgnoreArticles;
+
+  /// No description provided for @sortIgnoreArticlesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort “The Witcher” under W rather than T (A, An, The).'**
+  String get sortIgnoreArticlesHint;
 
   /// No description provided for @discNumber.
   ///

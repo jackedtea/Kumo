@@ -5,7 +5,6 @@
 
 import '../admin/admin_item_actions.dart' show AdminItemMenu;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -24,6 +23,7 @@ import '../../widgets/section_header.dart';
 import 'item_actions.dart' show setWatchedAll, showPlaylistSheet;
 import 'library_filter_sheet.dart';
 import 'library_item_menu.dart';
+import 'letter_index.dart';
 import 'library_view_settings.dart';
 import 'server_library.dart';
 import 'shelves.dart';
@@ -527,6 +527,7 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
     final grid = _gridRequest(viewId);
     final request = grid.request;
     final items = request.value ?? const <ServerItem>[];
+    _followJump(grid, items);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -545,19 +546,17 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
               Expanded(
                 child: PosterGrid(
                   items: items,
+                  reveal: _reveal,
                   loading: request.isLoading && items.isEmpty,
                   loadingMore: grid.loadingMore,
                   onNearEnd: grid.canLoadMore ? () => _loadMore(grid) : null,
                   onTap: (item) => openServerItem(context, item),
                 ),
               ),
-              if (viewId != null)
+              if (viewId != null && _byName)
                 LetterIndexBar(
                   bottomClearance: _fabClearance(context),
-                  selected: _filter.letter,
-                  onSelected: (letter) => setState(
-                    () => _filter = _filter.copyWith(letter: letter),
-                  ),
+                  onLetter: (letter) => setState(() => _jumpLetter = letter),
                 ),
             ],
           ),
@@ -584,6 +583,7 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
               Expanded(
                 child: MusicListingView(
                   listing: listing,
+                  jump: _musicJump,
                   query: LibraryQuery(
                     viewId,
                     _ordering.sort,
@@ -592,12 +592,13 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
                   ),
                 ),
               ),
-              LetterIndexBar(
-                bottomClearance: _fabClearance(context),
-                selected: _filter.letter,
-                onSelected: (letter) =>
-                    setState(() => _filter = _filter.copyWith(letter: letter)),
-              ),
+              if (_byName)
+                LetterIndexBar(
+                  bottomClearance: _fabClearance(context),
+                  onLetter: (letter) => setState(
+                    () => _musicJump = (letter: letter, serial: _jumps++),
+                  ),
+                ),
             ],
           ),
         ),
@@ -724,6 +725,55 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
         filter,
       ],
     );
+  }
+
+  /// Whether the listing is sorted by name, the one order a letter strip
+  /// can find its way around.
+  bool get _byName => _ordering.sort.byName;
+
+  /// The letter the grid is on its way to while pages load, if any.
+  String? _jumpLetter;
+
+  /// The place the grid was last asked to scroll to.
+  GridReveal? _reveal;
+
+  /// The music listing's last jump; the serial makes a second tap on the
+  /// same letter a new request.
+  LetterJump? _musicJump;
+  int _jumps = 0;
+
+  /// Moves the grid towards [_jumpLetter]: to the first item under it once
+  /// that is loaded, else another page. Run from build, so its changes wait
+  /// for the frame.
+  void _followJump(_GridPages grid, List<ServerItem> items) {
+    final letter = _jumpLetter;
+    if (letter == null || items.isEmpty) return;
+
+    final descending = _ordering.effectiveOrder == SortOrder.descending;
+    final found = letterIndexIn(
+      items,
+      letter,
+      descending: descending,
+      keepArticles: _ordering.sort == ServerSort.nameWithArticles,
+    );
+    if (found == null && grid.canLoadMore) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _jumpLetter == letter) _loadMore(grid);
+      });
+      return;
+    }
+    // A page on its way: wait for it.
+    if (found == null && grid.loadingMore) return;
+    // Past everything there is (or a page failed): the end is the nearest.
+    final index = found ?? items.length - 1;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _jumpLetter != letter) return;
+      setState(() {
+        _jumpLetter = null;
+        _reveal = (index: index, serial: (_reveal?.serial ?? 0) + 1);
+      });
+    });
   }
 
   /// How far the floating buttons reach up from the foot of the body, so the
@@ -1242,9 +1292,14 @@ class PosterGrid extends ConsumerStatefulWidget {
     this.onNearEnd,
     this.emptyText,
     this.itemMenu = true,
+    this.reveal,
   });
 
   final List<ServerItem> items;
+
+  /// An item to scroll to the top, from the letter strip. A new serial is a
+  /// new request, even for the same item.
+  final GridReveal? reveal;
   final ValueChanged<ServerItem> onTap;
   final bool loading;
 
@@ -1275,6 +1330,35 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
   final _selected = <String>{};
 
   bool get _selecting => _selected.isNotEmpty;
+
+  final _scroll = ScrollController();
+
+  /// Rides on the tile [PosterGrid.reveal] names, so it can be found once
+  /// the grid has built it.
+  final _revealKey = GlobalKey();
+
+  @override
+  void didUpdateWidget(PosterGrid old) {
+    super.didUpdateWidget(old);
+    final reveal = widget.reveal;
+    if (reveal != null && reveal.serial != old.reveal?.serial) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        revealKeyed(
+          _scroll,
+          _revealKey,
+          index: reveal.index,
+          count: widget.items.length,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _toggle(ServerItem item) {
     setState(() {
@@ -1389,6 +1473,7 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
         final posterHeight = posterWidth * 3 / 2;
 
         return GridView.builder(
+          controller: _scroll,
           padding: EdgeInsets.fromLTRB(
             gutter,
             0,
@@ -1420,12 +1505,16 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
               posterHeight: posterHeight,
               onTap: () => _selecting ? _toggle(item) : widget.onTap(item),
             );
-            if (!widget.itemMenu) return tile;
+            // The letter strip's target carries the key it is found by.
+            Widget keyed(Widget child) => i == widget.reveal?.index
+                ? KeyedSubtree(key: _revealKey, child: child)
+                : child;
+            if (!widget.itemMenu) return keyed(tile);
 
             // Long press on a touch screen, right click with a mouse. The
             // tile's own InkWell has no long-press handler, so this one wins
             // that gesture while taps still reach the tile.
-            return GestureDetector(
+            return keyed(GestureDetector(
               onLongPressStart: (d) => _openMenu(item, d.globalPosition),
               onSecondaryTapUp: (d) => _openMenu(item, d.globalPosition),
               child: _selecting
@@ -1435,7 +1524,7 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
                       child: tile,
                     )
                   : tile,
-            );
+            ));
           },
         );
       },
@@ -1936,8 +2025,6 @@ class _ActiveFilters extends StatelessWidget {
     );
 
     final chips = <Widget>[
-      if (filter.letter case final String letter)
-        chip(l10n.filterStartsWith(letter), filter.copyWith(letter: null)),
       if (filter.text.isNotEmpty)
         InputChip(
           avatar: const Icon(Icons.search_rounded),
@@ -2047,167 +2134,4 @@ class _GridPages {
   final bool failed;
 
   bool get canLoadMore => more && !loadingMore && !failed && request.hasValue;
-}
-
-/// The `#`, A–Z strip down the right of the grid. A tap narrows the grid to
-/// titles starting with that letter and a second tap on it lets go; a drag
-/// runs down the strip and settles on the letter it is lifted from, so one
-/// request goes out rather than one per letter passed over.
-///
-/// The server does the narrowing (`nameStartsWith`), like every other filter:
-/// jumping within the pages already loaded would find nothing past them.
-class LetterIndexBar extends StatefulWidget {
-  const LetterIndexBar({
-    super.key,
-    required this.selected,
-    required this.onSelected,
-    this.bottomClearance = 0,
-  });
-
-  /// Room left free at the foot for the floating buttons over the same
-  /// corner, which would otherwise cover the last letters.
-  final double bottomClearance;
-
-  /// The letter in force, or null for every title.
-  final String? selected;
-
-  /// Called with the letter chosen, or null to clear it.
-  final ValueChanged<String?> onSelected;
-
-  static const List<String> letters = <String>[
-    LibraryFilter.nonLetter,
-    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', //
-    'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
-  ];
-
-  @override
-  State<LetterIndexBar> createState() => _LetterIndexBarState();
-}
-
-class _LetterIndexBarState extends State<LetterIndexBar> {
-  /// The letter under a finger mid-drag, drawn as chosen before it is.
-  String? _dragging;
-
-  String _letterAt(double dy, double height) {
-    final i = (dy / height * LetterIndexBar.letters.length).floor().clamp(
-      0,
-      LetterIndexBar.letters.length - 1,
-    );
-    return LetterIndexBar.letters[i];
-  }
-
-  void _tap(String letter) =>
-      widget.onSelected(letter == widget.selected ? null : letter);
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colors;
-    final spacing = context.spacing;
-    final l10n = AppLocalizations.of(context);
-    final shown = _dragging ?? widget.selected;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        0,
-        spacing.xs,
-        spacing.xs,
-        spacing.sm + widget.bottomClearance + context.systemBottomInset,
-      ),
-      child: Semantics(
-        label: l10n.letterIndex,
-        container: true,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: scheme.surfaceContainerHighest,
-            shape: const StadiumBorder(),
-          ),
-          child: SizedBox(
-            width: 28,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final height = constraints.maxHeight;
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: (d) => _tap(_letterAt(d.localPosition.dy, height)),
-                  onVerticalDragStart: (d) => setState(
-                    () => _dragging = _letterAt(d.localPosition.dy, height),
-                  ),
-                  onVerticalDragUpdate: (d) {
-                    final letter = _letterAt(d.localPosition.dy, height);
-                    if (letter != _dragging) {
-                      HapticFeedback.selectionClick();
-                      setState(() => _dragging = letter);
-                    }
-                  },
-                  onVerticalDragEnd: (_) {
-                    final letter = _dragging;
-                    setState(() => _dragging = null);
-                    if (letter != null && letter != widget.selected) {
-                      widget.onSelected(letter);
-                    }
-                  },
-                  onVerticalDragCancel: () => setState(() => _dragging = null),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: spacing.xs),
-                    child: Column(
-                      children: <Widget>[
-                        for (final String letter in LetterIndexBar.letters)
-                          Expanded(
-                            child: _LetterCell(
-                              letter: letter,
-                              selected: letter == shown,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LetterCell extends StatelessWidget {
-  const _LetterCell({required this.letter, required this.selected});
-
-  final String letter;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colors;
-    final style = Theme.of(context).textTheme.labelMedium;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Center(
-        child: FittedBox(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: selected ? scheme.primary : Colors.transparent,
-            ),
-            child: SizedBox.square(
-              dimension: 22,
-              child: Center(
-                child: Text(
-                  letter,
-                  style: style?.copyWith(
-                    color: selected
-                        ? scheme.onPrimary
-                        : scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

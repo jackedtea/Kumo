@@ -1155,7 +1155,9 @@ class JellyfinSource implements MediaLibrarySource {
   // items' worth of words the app throws away.
   // `RecursiveItemCount` for the episode count a series card can show.
   static const _fields = 'Overview,ProductionYear,Genres,People,ChildCount,'
-      'RecursiveItemCount,PrimaryImageAspectRatio,Studios,Status,EndDate';
+      'RecursiveItemCount,PrimaryImageAspectRatio,Studios,Status,EndDate,'
+      // What the letter strip beside a name-sorted grid reads.
+      'SortName';
 
   // `OriginalTitle` is detail-only for the same reason: a grid draws one
   // title per poster, and the second one only ever appears under the first
@@ -1183,7 +1185,7 @@ class JellyfinSource implements MediaLibrarySource {
   /// lyricist, repeated on every row. The album and artist credits a track
   /// row draws come back without being asked for.
   static const _musicFields =
-      'ProductionYear,Genres,ChildCount,PrimaryImageAspectRatio';
+      'ProductionYear,Genres,ChildCount,PrimaryImageAspectRatio,SortName';
 
   Uri _url(String path, [Map<String, String>? query]) {
     return _base.replace(

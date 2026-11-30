@@ -55,6 +55,9 @@ class LibraryOrdering {
 ///
 /// Music has its own short list: a song has no certificate, and nobody rates
 /// an album on the community score a film scraper fills in.
+///
+/// [ServerSort.nameWithArticles] is never listed: it is the A–Z chip with
+/// its "ignore articles" switch off.
 List<ServerSort> sortsFor(String collectionKind) {
   if (collectionKind == 'music') {
     return const <ServerSort>[
@@ -69,6 +72,7 @@ List<ServerSort> sortsFor(String collectionKind) {
   return <ServerSort>[
     for (final ServerSort sort in ServerSort.values)
       if (sort != ServerSort.artist &&
+          sort != ServerSort.nameWithArticles &&
           (sort != ServerSort.dateEpisodeAdded || collectionKind == 'tvshows'))
         sort,
   ];
@@ -76,7 +80,7 @@ List<ServerSort> sortsFor(String collectionKind) {
 
 String sortLabel(ServerSort sort, AppLocalizations l10n) {
   return switch (sort) {
-    ServerSort.name => l10n.sortName,
+    ServerSort.name || ServerSort.nameWithArticles => l10n.sortName,
     ServerSort.random => l10n.sortRandom,
     ServerSort.communityRating => l10n.sortCommunityRating,
     ServerSort.dateAdded => l10n.sortDateAdded,
@@ -264,17 +268,44 @@ class _OptionsDialogState extends ConsumerState<_OptionsDialog> {
                   for (final ServerSort sort in sortsFor(widget.collectionKind))
                     ChoiceChip(
                       label: Text(sortLabel(sort, l10n)),
-                      selected: _ordering.sort == sort,
+                      // A–Z stays lit whichever way articles are read.
+                      selected: sort == ServerSort.name
+                          ? _ordering.sort.byName
+                          : _ordering.sort == sort,
                       // The direction carries over rather than resetting to
                       // the new sort's natural one: a user who chose
-                      // Descending meant it.
-                      onSelected: (_) => setState(
-                        () =>
-                            _ordering = LibraryOrdering(sort, _ordering.order),
-                      ),
+                      // Descending meant it. Re-tapping A–Z keeps the
+                      // article switch where it was.
+                      onSelected: (_) {
+                        if (sort == ServerSort.name && _ordering.sort.byName) {
+                          return;
+                        }
+                        setState(
+                          () => _ordering = LibraryOrdering(
+                            sort,
+                            _ordering.order,
+                          ),
+                        );
+                      },
                     ),
                 ],
               ),
+              // Only under A–Z, the one sort a leading article can move.
+              if (_ordering.sort.byName)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: spacing.lg,
+                  ),
+                  title: Text(l10n.sortIgnoreArticles),
+                  subtitle: Text(l10n.sortIgnoreArticlesHint),
+                  value: _ordering.sort == ServerSort.name,
+                  onChanged: (on) => setState(
+                    () => _ordering = LibraryOrdering(
+                      on ? ServerSort.name : ServerSort.nameWithArticles,
+                      _ordering.order,
+                    ),
+                  ),
+                ),
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   spacing.lg,

@@ -145,26 +145,6 @@ void main() {
       expect(filterParams(const LibraryFilter(text: '   ')), isEmpty);
     });
 
-    test('a letter is nameStartsWith, and # is everything before A', () {
-      expect(
-        filterParams(const LibraryFilter(letter: 'D')),
-        <String, String>{'nameStartsWith': 'D'},
-      );
-      expect(
-        filterParams(const LibraryFilter(letter: LibraryFilter.nonLetter)),
-        <String, String>{'nameLessThan': 'A'},
-      );
-    });
-
-    test('a letter counts, compares, and clears through copyWith', () {
-      const f = LibraryFilter(letter: 'K');
-      expect(f.count, 1);
-      expect(f, const LibraryFilter(letter: 'K'));
-      expect(f == const LibraryFilter(letter: 'M'), isFalse);
-      // Another change leaves it alone; an explicit null clears it.
-      expect(f.copyWith(text: 'x').letter, 'K');
-      expect(f.copyWith(letter: null).isEmpty, isTrue);
-    });
   });
 
   group('sorting', () {

@@ -1056,13 +1056,7 @@
   "filterYears": "Years",
   "filterSearch": "Search this library",
   "filterSearchClear": "Clear search",
-  "filterStartsWith": "Starts with {letter}",
-  "@filterStartsWith": {
-    "placeholders": {
-      "letter": {"type": "String"}
-    }
-  },
-  "letterIndex": "Filter by first letter",
+  "letterIndex": "Jump to letter",
   "filterPlayed": "Watched",
   "filterUnplayed": "Unwatched",
   "filterFavourite": "Favourites",
@@ -1132,6 +1126,8 @@
   "noSongs": "No songs here.",
   "musicLoadFailed": "Could not load this from the server.",
   "sortArtist": "Artist",
+  "sortIgnoreArticles": "Ignore leading articles",
+  "sortIgnoreArticlesHint": "Sort “The Witcher” under W rather than T (A, An, The).",
   "discNumber": "Disc {number}",
   "@discNumber": {"placeholders": {"number": {"type": "int"}}},
   "trackCount": "{count, plural, =1{1 song} other{{count} songs}}",

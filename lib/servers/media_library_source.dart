@@ -88,10 +88,17 @@ class ServerItem {
     this.positionTicks,
     this.path,
     this.parentId,
+    this.sortName,
   });
 
   final String id;
   final String title;
+
+  /// The name the server sorts by (`SortName`): lower case, a leading "The"
+  /// dropped, numbers padded. What the letter strip reads, so a jump to W
+  /// lands where the server put "The Witcher". Null when it was not asked
+  /// for.
+  final String? sortName;
   final ServerItemKind kind;
 
   final int? year;
@@ -1325,7 +1332,15 @@ abstract class MediaLibrarySource {
 /// behind it — there is no sorting by anything this app would have to
 /// compute over a page it only partly holds.
 enum ServerSort {
+  /// By the server's `SortName`, which drops a leading "A", "An" or "The" —
+  /// "The Witcher" sits under W.
   name,
+
+  /// By the title as written, articles and all — "The Witcher" under T.
+  /// Never a chip of its own: it is [name] with the "ignore articles" switch
+  /// turned off.
+  nameWithArticles,
+
   random,
   communityRating,
 
@@ -1353,12 +1368,18 @@ enum ServerSort {
   /// choosing it meant.
   SortOrder get naturalOrder => switch (this) {
         ServerSort.name ||
+        ServerSort.nameWithArticles ||
         ServerSort.releaseDate ||
         ServerSort.artist ||
         ServerSort.parentalRating =>
           SortOrder.ascending,
         _ => SortOrder.descending,
       };
+
+  /// Either of the A–Z sorts: the ones a letter strip can find its way
+  /// around.
+  bool get byName =>
+      this == ServerSort.name || this == ServerSort.nameWithArticles;
 }
 
 enum SortOrder { ascending, descending }
@@ -1416,7 +1437,6 @@ class LibraryFilter {
     this.tags = const <String>{},
     this.years = const <int>{},
     this._text = '',
-    this.letter,
   });
 
   /// Nothing narrowed — what a library opens on. Hiding most of a collection
@@ -1439,14 +1459,6 @@ class LibraryFilter {
   /// differing only in padding are one request.
   String get text => _text.trim();
 
-  /// The first character of the title, from the index bar beside the grid:
-  /// `A`–`Z`, or [nonLetter] for anything sorting before `A` (digits and
-  /// symbols). Null is every title.
-  final String? letter;
-
-  /// The index bar's `#`: titles that do not start with a letter.
-  static const String nonLetter = '#';
-
   bool get isEmpty => count == 0;
 
   /// How many constraints are on — the number on the filter button, which is
@@ -1459,8 +1471,7 @@ class LibraryFilter {
       parentalRatings.length +
       tags.length +
       years.length +
-      (text.isEmpty ? 0 : 1) +
-      (letter == null ? 0 : 1);
+      (text.isEmpty ? 0 : 1);
 
   LibraryFilter copyWith({
     Set<ItemFilter>? flags,
@@ -1471,7 +1482,6 @@ class LibraryFilter {
     Set<String>? tags,
     Set<int>? years,
     String? text,
-    Object? letter = _keep,
   }) {
     return LibraryFilter(
       flags: flags ?? this.flags,
@@ -1482,12 +1492,8 @@ class LibraryFilter {
       tags: tags ?? this.tags,
       years: years ?? this.years,
       text: text ?? this.text,
-      letter: identical(letter, _keep) ? this.letter : letter as String?,
     );
   }
-
-  /// [copyWith]'s "leave the letter as it is", since null there means clear.
-  static const Object _keep = Object();
 
   /// Adds or removes one value of a set, which is what a checkbox does.
   static Set<T> toggled<T>(Set<T> from, T value, bool on) {
@@ -1509,8 +1515,7 @@ class LibraryFilter {
       setEquals(other.parentalRatings, parentalRatings) &&
       setEquals(other.tags, tags) &&
       setEquals(other.years, years) &&
-      other.text == text &&
-      other.letter == letter;
+      other.text == text;
 
   @override
   int get hashCode => Object.hash(
@@ -1522,7 +1527,6 @@ class LibraryFilter {
         Object.hashAllUnordered(tags),
         Object.hashAllUnordered(years),
         text,
-        letter,
       );
 }
 
