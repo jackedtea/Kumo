@@ -106,10 +106,10 @@ class HomePage extends ConsumerWidget {
               items: ref.watch(serverNextUpProvider),
               cards: true,
             ),
-            // Covers, not cards: a book has no still to put on a card, and
-            // the cover is what a reader looks for.
+            // Covers, not cards: an audiobook has no still to put on a card,
+            // and the cover is what a listener looks for.
             _Section(
-              title: l10n.continueReading,
+              title: l10n.continueListening,
               items: ref.watch(homeResumeBooksProvider),
             ),
             // Below what is in progress and above what is new: starred is a

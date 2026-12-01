@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/tokens.dart';
 import '../../l10n/app_localizations.dart';
-import '../../servers/books.dart';
 import '../../servers/media_library_source.dart';
 import '../../widgets/collapsing_header.dart';
 import '../../widgets/expandable_overview.dart';
@@ -20,10 +19,8 @@ import '../servers/detail_sections.dart';
 import '../servers/item_action_row.dart';
 import '../servers/server_library.dart';
 import '../servers/shelves.dart';
-import 'book_reader_page.dart';
-import 'reader_sheets.dart';
 
-/// The other volumes of a book's series, in order, without the book itself.
+/// The other volumes of an audiobook's series, in order, without the book itself.
 final bookSeriesProvider = FutureProvider.autoDispose
     .family<List<ServerItem>, ({String parentId, String series, String self})>((
       ref,
@@ -43,22 +40,23 @@ final bookSeriesProvider = FutureProvider.autoDispose
       }
     });
 
-/// One book, read or listened to.
+/// One audiobook.
 ///
 /// The movie screen's layout — backdrop, cover hanging off it, facts beside
-/// — because a book opened from a shelf should look like a film opened from
-/// the next one. What differs is the verb: Read, with the place it will open
-/// at, and for an audiobook Listen through the music player.
-class BookDetailPage extends ConsumerStatefulWidget {
-  const BookDetailPage({super.key, this.itemId});
+/// — because an audiobook opened from a shelf should look like a film opened
+/// from the next one. What differs is the verb: Listen, through the music
+/// player.
+class AudiobookDetailPage extends ConsumerStatefulWidget {
+  const AudiobookDetailPage({super.key, this.itemId});
 
   final String? itemId;
 
   @override
-  ConsumerState<BookDetailPage> createState() => _BookDetailPageState();
+  ConsumerState<AudiobookDetailPage> createState() =>
+      _AudiobookDetailPageState();
 }
 
-class _BookDetailPageState extends ConsumerState<BookDetailPage> {
+class _AudiobookDetailPageState extends ConsumerState<AudiobookDetailPage> {
   bool _overviewExpanded = false;
 
   @override
@@ -88,34 +86,23 @@ class _BookDetailPageState extends ConsumerState<BookDetailPage> {
       );
     }
 
-    final heard = item.kind == ServerItemKind.audioBook;
-    final position = item.bookPosition;
-    final started = heard ? item.isStarted : position != null;
+    final started = item.isStarted;
     final padding = spacing.screenPadding(context.windowSize);
     final compact = context.windowSize == WindowSize.compact;
 
-    void open() => heard
-        ? playServerItem(context, ref, item.id)
-        : openBookReader(context, item);
+    void open() => playServerItem(context, ref, item.id);
     void startOver() => playServerItem(context, ref, item.id, fromStart: true);
 
-    final verb = heard
-        ? (started ? l10n.continueListening : l10n.listen)
-        : (started ? l10n.continueReading : l10n.read);
-    final icon = heard ? Icons.headphones_rounded : Icons.menu_book_rounded;
-
-    final where = heard
-        ? (started ? remainingLabel(item, l10n) : null)
-        : position == null
-        ? null
-        : readerPositionLabel(l10n, position);
+    final verb = started ? l10n.continueListening : l10n.listen;
+    const icon = Icons.headphones_rounded;
+    final where = started ? remainingLabel(item, l10n) : null;
 
     final actions = ItemActionIcons(
       item: item,
       primary: false,
       alignment: compact ? WrapAlignment.center : WrapAlignment.start,
       onPlay: open,
-      playlistIds: heard ? <String>[item.id] : const <String>[],
+      playlistIds: <String>[item.id],
     );
 
     final series = item.seriesTitle;
@@ -129,7 +116,7 @@ class _BookDetailPageState extends ConsumerState<BookDetailPage> {
               caption: where,
               icon: icon,
               onPlay: open,
-              onStartOver: heard ? startOver : null,
+              onStartOver: startOver,
             )
           : null,
       body: CustomScrollView(
@@ -157,7 +144,7 @@ class _BookDetailPageState extends ConsumerState<BookDetailPage> {
                       children: <Widget>[
                         FilledButton.icon(
                           onPressed: open,
-                          icon: Icon(icon),
+                          icon: const Icon(icon),
                           label: Text(where == null ? verb : '$verb · $where'),
                         ),
                         actions,
@@ -173,7 +160,7 @@ class _BookDetailPageState extends ConsumerState<BookDetailPage> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(2),
                   child: LinearProgressIndicator(
-                    value: heard ? item.watchedFraction : position?.progress,
+                    value: item.watchedFraction,
                     minHeight: 4,
                     backgroundColor: context.colors.surfaceContainerHighest,
                   ),
@@ -222,7 +209,6 @@ class _BookDetailPageState extends ConsumerState<BookDetailPage> {
     );
     final series = item.seriesTitle;
     final volume = item.volumeNumber;
-    final format = item.bookFormat;
     return <Widget>[
       if (series != null && series.isNotEmpty)
         Text(
@@ -230,10 +216,8 @@ class _BookDetailPageState extends ConsumerState<BookDetailPage> {
           style: style,
         ),
       if (item.year != null) Text('${item.year}', style: style),
-      if (item.kind == ServerItemKind.audioBook && item.runtime != null)
+      if (item.runtime != null)
         Text(durationLabel(item.runtime!), style: style),
-      if (format != BookFormat.unknown)
-        CertificateBox(certificate: format.label),
       if (item.studios.isNotEmpty) Text(item.studios.first, style: style),
     ];
   }

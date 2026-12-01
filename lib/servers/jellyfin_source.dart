@@ -6,7 +6,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
-import 'books.dart';
 import 'jellyfin_dto.dart';
 import 'media_library_source.dart';
 import 'server_profile.dart';
@@ -259,9 +258,9 @@ class JellyfinSource implements MediaLibrarySource {
       'userId': _profile.userId,
       'limit': '$limit',
       // An audiobook's media type is Audio, and so is a song's; the item
-      // types are what keep an album track off this shelf.
-      'mediaTypes': 'Book,Audio',
-      'includeItemTypes': 'Book,AudioBook',
+      // type is what keeps an album track off this shelf.
+      'mediaTypes': 'Audio',
+      'includeItemTypes': 'AudioBook',
       'parentId': ?viewId,
       'fields': _fields,
     });
@@ -277,7 +276,7 @@ class JellyfinSource implements MediaLibrarySource {
     final json = await _get('/Items', <String, String>{
       'userId': _profile.userId,
       'parentId': parentId,
-      'includeItemTypes': 'Book,AudioBook',
+      'includeItemTypes': 'AudioBook',
       // Volume order where the files say, else the names: "Vol 2" sorts
       // before "Vol 10" by `SortName`, which pads its numbers.
       'sortBy': 'IndexNumber,SortName',
@@ -293,27 +292,6 @@ class JellyfinSource implements MediaLibrarySource {
       for (final ServerItem item in _itemsOf(json).map(serverItemFromJson))
         if (item.seriesTitle == seriesName) item,
     ];
-  }
-
-  @override
-  Future<void> setBookPosition(
-    String itemId,
-    BookPosition position, {
-    bool? finished,
-  }) async {
-    // The plain setter. `/Sessions/Playing/Progress` runs the server's
-    // resume rules, and on an item with no runtime those mark it played and
-    // zero the position — on the first report.
-    await _post(
-      '/UserItems/$itemId/UserData',
-      <String, dynamic>{
-        // A finished book starts again from the top, as a finished film does.
-        'PlaybackPositionTicks': finished == true ? 0 : position.ticks,
-        'Played': ?finished,
-        'LastPlayedDate': DateTime.now().toUtc().toIso8601String(),
-      },
-      <String, String>{'userId': _profile.userId},
-    );
   }
 
   @override
@@ -486,7 +464,6 @@ class JellyfinSource implements MediaLibrarySource {
         if (kinds.contains(ServerItemKind.episode)) 'Episode',
         if (kinds.contains(ServerItemKind.audio)) 'Audio',
         if (kinds.contains(ServerItemKind.musicAlbum)) 'MusicAlbum',
-        if (kinds.contains(ServerItemKind.book)) 'Book',
         if (kinds.contains(ServerItemKind.audioBook)) 'AudioBook',
       ].join(',');
 
@@ -1171,14 +1148,13 @@ class JellyfinSource implements MediaLibrarySource {
   /// something only the player ever reads.
   static const _detailFields =
       '$_fields,Chapters,Trickplay,OriginalTitle,ExternalUrls,'
-      // `Path` for a book alone: its extension is the only thing that says
-      // an item is an EPUB rather than a PDF.
-      'ProductionLocations,Path';
+      'ProductionLocations';
 
-  /// What a library's grid lists. Books ride along: a film library holds
-  /// none, and a books library holds nothing else, so one list serves both
-  /// without the request having to know which it is talking to.
-  static const _gridTypes = 'Movie,Series,Video,BoxSet,Book,AudioBook';
+  /// What a library's grid lists. Audiobooks ride along: a film library
+  /// holds none, and a books library lists nothing else (ebooks are not
+  /// read here), so one list serves both without the request having to know
+  /// which it is talking to.
+  static const _gridTypes = 'Movie,Series,Video,BoxSet,AudioBook';
 
   /// [_fields] for music listings, without what only a film or a series
   /// carries. `People` above all: on a track it is every composer and

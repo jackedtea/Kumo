@@ -863,8 +863,8 @@ enum _LibraryTab {
   /// and its first tab cannot be one grid: an album, an artist and a song are
   /// three different things to go looking for.
   ///
-  /// Books keep the grid, with Suggestions as what is being read and what is
-  /// new. Playlists are gone: a playlist plays, and a novel does not.
+  /// Books keep the grid — audiobooks only, ebooks are not listed — with
+  /// Suggestions as what is being listened to and what is new.
   static List<_LibraryTab> forKind(String kind) => kind == 'music'
       ? const <_LibraryTab>[albums, artists, songs, playlists, genres]
       : kind == 'books'
@@ -1167,7 +1167,8 @@ class _SuggestionsTab extends ConsumerWidget {
   }
 }
 
-/// A books library's suggestions: what is being read, then what is new.
+/// A books library's suggestions: the audiobooks in progress, then what is
+/// new.
 /// The server recommends films only, so there is nothing to add under them.
 class _BookSuggestionsTab extends ConsumerWidget {
   const _BookSuggestionsTab({required this.viewId});
@@ -1198,7 +1199,7 @@ class _BookSuggestionsTab extends ConsumerWidget {
       ),
       children: <Widget>[
         if (reading.value?.isNotEmpty ?? false) ...<Widget>[
-          SectionHeader(title: l10n.continueReading),
+          SectionHeader(title: l10n.continueListening),
           ServerPosterShelf(items: reading),
           SizedBox(height: spacing.sectionGap),
         ],
@@ -1557,9 +1558,6 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
     final markable = _markable;
     final allWatched =
         markable.isNotEmpty && markable.every((ServerItem i) => i.played);
-    final books =
-        markable.isNotEmpty &&
-        markable.every((ServerItem i) => i.kind == ServerItemKind.book);
 
     // Back leaves the selection before it leaves the screen.
     return PopScope(
@@ -1583,7 +1581,6 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
             onAddToPlaylist: () =>
                 showPlaylistSheet(context, ref, itemIds: _collectableIds),
             allWatched: allWatched,
-            books: books,
             onMarkWatched: markable.isEmpty
                 ? null
                 : () => _markWatched(watched: !allWatched),

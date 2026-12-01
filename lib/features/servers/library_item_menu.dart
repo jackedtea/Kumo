@@ -116,7 +116,6 @@ Future<void> showLibraryItemMenu(
   final shuffleable = _isContainer(item.kind);
   final collectable = canCollect(item);
   final markable = !item.kind.isMusic;
-  final book = item.kind == ServerItemKind.book;
 
   Future<void> toggleWatched() async {
     final ok = await setWatched(ref, item.id, watched: !item.played);
@@ -141,9 +140,7 @@ Future<void> showLibraryItemMenu(
         item.played
             ? Icons.check_circle_rounded
             : Icons.check_circle_outline_rounded,
-        book
-            ? (item.played ? l10n.markUnread : l10n.markRead)
-            : (item.played ? l10n.markUnwatched : l10n.markWatched),
+        item.played ? l10n.markUnwatched : l10n.markWatched,
         toggleWatched,
       ),
     if ((playable || markable) && (onSelect != null || collectable)) null,
@@ -166,8 +163,7 @@ Future<void> showLibraryItemMenu(
 }
 
 /// The menu a long press (or a right click) opens on a Recently added
-/// poster: Play, then Mark as watched / unwatched — read / unread for a
-/// book, which has nothing to play and so offers only that.
+/// poster: Play, then Mark as watched / unwatched.
 Future<void> showRecentItemMenu(
   BuildContext context,
   WidgetRef ref,
@@ -175,7 +171,6 @@ Future<void> showRecentItemMenu(
   required Offset position,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final book = item.kind == ServerItemKind.book;
   final playable = _isPlayable(item.kind) || _isContainer(item.kind);
 
   Future<void> toggleWatched() async {
@@ -195,9 +190,7 @@ Future<void> showRecentItemMenu(
         item.played
             ? Icons.check_circle_rounded
             : Icons.check_circle_outline_rounded,
-        book
-            ? (item.played ? l10n.markUnread : l10n.markRead)
-            : (item.played ? l10n.markUnwatched : l10n.markWatched),
+        item.played ? l10n.markUnwatched : l10n.markWatched,
         toggleWatched,
       ),
   ]);
@@ -593,7 +586,6 @@ class SelectionBar extends StatelessWidget {
     this.onDownload,
     this.onMarkWatched,
     this.allWatched = false,
-    this.books = false,
   });
 
   final int count;
@@ -614,9 +606,6 @@ class SelectionBar extends StatelessWidget {
   /// Whether every picked item is already watched, which turns the button
   /// into "Mark as unwatched".
   final bool allWatched;
-
-  /// Whether the picks are books, which are read rather than watched.
-  final bool books;
 
   @override
   Widget build(BuildContext context) {
@@ -677,11 +666,9 @@ class SelectionBar extends StatelessWidget {
                       ),
                       if (onMarkWatched != null)
                         IconButton(
-                          tooltip: books
-                              ? (allWatched ? l10n.markUnread : l10n.markRead)
-                              : (allWatched
-                                    ? l10n.markUnwatched
-                                    : l10n.markWatched),
+                          tooltip: allWatched
+                              ? l10n.markUnwatched
+                              : l10n.markWatched,
                           icon: Icon(
                             allWatched
                                 ? Icons.remove_done_rounded

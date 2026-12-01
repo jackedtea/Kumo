@@ -418,7 +418,7 @@ class ItemPrimaryActionBar extends StatelessWidget {
 
   final ServerItem item;
 
-  /// The glyph on the button. A book is read, not played.
+  /// The glyph on the button. An audiobook is listened to, not watched.
   final IconData icon;
 
   /// Resume where the server says the user got to.

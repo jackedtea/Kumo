@@ -308,8 +308,8 @@ final homeResumeProvider = FutureProvider<List<ServerItem>>((ref) async {
   return source.resumable(limit: 10);
 });
 
-/// Books part-way through, for Home's "Continue reading" row. A server with
-/// no books library is not asked.
+/// Audiobooks part-way through, for Home's "Continue listening" row. A
+/// server with no books library is not asked.
 final homeResumeBooksProvider = FutureProvider<List<ServerItem>>((ref) async {
   final source = ref.watch(connectedServerProvider);
   if (source == null) return const <ServerItem>[];
@@ -323,7 +323,8 @@ final homeResumeBooksProvider = FutureProvider<List<ServerItem>>((ref) async {
   }
 });
 
-/// Books part-way through inside one books library, for its Suggestions tab.
+/// Audiobooks part-way through inside one books library, for its
+/// Suggestions tab.
 final resumeBooksInViewProvider =
     FutureProvider.family<List<ServerItem>, String>((ref, viewId) async {
       final source = ref.watch(activeServerProvider);
@@ -738,8 +739,8 @@ final seriesEpisodesProvider = FutureProvider.autoDispose
 /// is made.
 void openServerItem(BuildContext context, ServerItem item) {
   final albumId = item.albumId;
-  if (item.kind.isBook) {
-    context.push('/library/book', extra: item.id);
+  if (item.kind == ServerItemKind.audioBook) {
+    context.push('/library/audiobook', extra: item.id);
   } else if (item.kind == ServerItemKind.musicAlbum) {
     context.push('/library/album', extra: item.id);
   } else if (item.kind == ServerItemKind.musicArtist) {
@@ -1057,9 +1058,9 @@ String cardCaption(
   AppLocalizations l10n,
   LibraryCardInfo info,
 ) {
-  // Who wrote it says more about a book than when: a shelf of one author's
-  // novels is told apart by their titles, a shelf of many by the names.
-  if (item.kind.isBook) {
+  // Who wrote it says more about an audiobook than when: a shelf of one
+  // author's is told apart by their titles, a shelf of many by the names.
+  if (item.kind == ServerItemKind.audioBook) {
     final author = item.authorLine;
     if (author != null) return author;
   }

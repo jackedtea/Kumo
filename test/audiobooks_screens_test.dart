@@ -11,49 +11,41 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kumo/app/app.dart';
 import 'package:kumo/app/router.dart';
-import 'package:kumo/features/books/book_detail_page.dart';
-import 'package:kumo/features/books/book_reader_page.dart';
+import 'package:kumo/features/books/audiobook_detail_page.dart';
 import 'package:kumo/features/servers/server_library.dart';
 import 'package:kumo/servers/media_library_source.dart';
 
 import 'fake_library_source.dart';
 
-const _dune = ServerItem(
-  id: 'b1',
+const _messiah = ServerItem(
+  id: 'a1',
   title: 'Dune Messiah',
-  kind: ServerItemKind.book,
-  path: '/books/Herbert/Dune Messiah.epub',
+  kind: ServerItemKind.audioBook,
   parentId: 'f1',
   seriesTitle: 'Dune',
   episodeNumber: 2,
   year: 1969,
   overview: 'Twelve years after the events of Dune.',
   people: <ServerPerson>[ServerPerson(name: 'Frank Herbert', role: 'Author')],
-  positionTicks: 4200000,
-  position: Duration(milliseconds: 420),
+  runtime: Duration(hours: 10),
+  position: Duration(hours: 4),
 );
 
 const _first = ServerItem(
-  id: 'b0',
+  id: 'a0',
   title: 'Dune',
-  kind: ServerItemKind.book,
+  kind: ServerItemKind.audioBook,
   seriesTitle: 'Dune',
   episodeNumber: 1,
   parentId: 'f1',
-);
-
-const _unread = ServerItem(
-  id: 'b2',
-  title: 'Paper',
-  kind: ServerItemKind.book,
-  path: '/books/paper.pdf',
-);
-
-const _heard = ServerItem(
-  id: 'a1',
-  title: 'Dune (audiobook)',
-  kind: ServerItemKind.audioBook,
   runtime: Duration(hours: 21),
+);
+
+const _fresh = ServerItem(
+  id: 'a2',
+  title: 'Paper',
+  kind: ServerItemKind.audioBook,
+  runtime: Duration(hours: 3),
 );
 
 class _Books extends FakeLibrarySource {
@@ -64,9 +56,8 @@ class _Books extends FakeLibrarySource {
 
   @override
   Future<ServerItem> item(String itemId) async => switch (itemId) {
-    'b1' => _dune,
-    'b2' => _unread,
-    'a1' => _heard,
+    'a1' => _messiah,
+    'a2' => _fresh,
     _ => _first,
   };
 
@@ -79,19 +70,19 @@ class _Books extends FakeLibrarySource {
     SortOrder? order,
     LibraryFilter filter = LibraryFilter.none,
     bool groupCollections = false,
-  }) async => const <ServerItem>[_first, _dune, _unread];
+  }) async => const <ServerItem>[_first, _messiah, _fresh];
 
   @override
   Future<List<ServerItem>> resumableBooks({
     int limit = 12,
     String? viewId,
-  }) async => const <ServerItem>[_dune];
+  }) async => const <ServerItem>[_messiah];
 
   @override
   Future<List<ServerItem>> bookSeries(
     String parentId,
     String seriesName,
-  ) async => const <ServerItem>[_first, _dune];
+  ) async => const <ServerItem>[_first, _messiah];
 }
 
 Future<GoRouter> _pump(
@@ -140,7 +131,7 @@ void main() {
       expect(find.text('Frank Herbert'), findsWidgets);
     });
 
-    testWidgets('suggests what is being read', (tester) async {
+    testWidgets('suggests what is being listened to', (tester) async {
       final router = await _pump(tester);
       router.go('/library', extra: 'v');
       await tester.pumpAndSettle();
@@ -148,11 +139,11 @@ void main() {
       await tester.tap(find.text('Suggestions'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Continue reading'), findsOneWidget);
+      expect(find.text('Continue listening'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a cover opens the book, not a film', (tester) async {
+    testWidgets('a cover opens the audiobook, not a film', (tester) async {
       final router = await _pump(tester);
       router.go('/library', extra: 'v');
       await tester.pumpAndSettle();
@@ -160,71 +151,45 @@ void main() {
       await tester.tap(find.text('Paper').first);
       await tester.pumpAndSettle();
 
-      expect(find.byType(BookDetailPage), findsOneWidget);
+      expect(find.byType(AudiobookDetailPage), findsOneWidget);
     });
   });
 
-  group('a book', () {
+  group('an audiobook', () {
     for (final Size size in const <Size>[
       Size(400, 900),
       Size(900, 1000),
       Size(1400, 900),
     ]) {
-      testWidgets('started: continue, with where (${size.width})', (
+      testWidgets('started: continue listening (${size.width})', (
         tester,
       ) async {
         final router = await _pump(tester, size: size);
-        router.push('/library/book', extra: 'b1');
+        router.push('/library/audiobook', extra: 'a1');
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
         expect(find.text('Dune Messiah'), findsWidgets);
         expect(find.text('Frank Herbert'), findsOneWidget);
         expect(find.text('Dune · Volume 2'), findsOneWidget);
-        expect(find.text('EPUB'), findsOneWidget);
-        expect(find.textContaining('Continue reading'), findsOneWidget);
-        expect(find.textContaining('42%'), findsOneWidget);
+        expect(find.textContaining('Continue listening'), findsOneWidget);
         // The other volume, not this one again.
         expect(find.text('More in Dune'), findsOneWidget);
       });
     }
 
-    testWidgets('unread: Read, and its read mark says read', (tester) async {
+    testWidgets('not started: Listen, with no read mark', (tester) async {
       final router = await _pump(tester);
-      router.push('/library/book', extra: 'b2');
-      await tester.pumpAndSettle();
-
-      expect(find.text('Read'), findsOneWidget);
-      expect(find.byTooltip('Mark as read'), findsOneWidget);
-      expect(find.byTooltip('Mark as watched'), findsNothing);
-    });
-
-    testWidgets('an audiobook is listened to', (tester) async {
-      final router = await _pump(tester);
-      router.push('/library/book', extra: 'a1');
+      router.push('/library/audiobook', extra: 'a2');
       await tester.pumpAndSettle();
 
       expect(find.text('Listen'), findsOneWidget);
       expect(find.byIcon(Icons.headphones_rounded), findsOneWidget);
-    });
-
-    testWidgets('Read opens the reader with the book', (tester) async {
-      final router = await _pump(tester);
-      router.push('/library/book', extra: 'b2');
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Read'));
-      // The reader goes to fetch the file; not settling, which would wait on
-      // a fetch that has no server behind it.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(find.byType(BookReaderPage), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('Mark as read'), findsNothing);
     });
   });
 
-  testWidgets('home has a Continue reading row when there are books', (
+  testWidgets('home has a Continue listening row when there are books', (
     tester,
   ) async {
     final router = await _pump(tester);
@@ -232,5 +197,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    expect(find.text('Continue listening'), findsOneWidget);
   });
 }
