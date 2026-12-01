@@ -21,6 +21,35 @@ ServerItem _ep(
 void main() {
   const halfway = Duration(minutes: 10);
 
+  group('the episode marked as resuming', () {
+    test('is the part-watched one Play resumes', () {
+      final episodes = <ServerItem>[
+        _ep(1, 1, played: true),
+        _ep(1, 2, position: halfway),
+        _ep(1, 3),
+      ];
+      expect(resumingEpisodeOf(episodes)?.id, 's1e2');
+    });
+
+    test('is none when nothing is part way through', () {
+      expect(
+        resumingEpisodeOf(<ServerItem>[
+          _ep(1, 1, played: true),
+          _ep(1, 2),
+        ]),
+        isNull,
+      );
+      // A position on a watched episode is a leftover, not a place to resume.
+      expect(
+        resumingEpisodeOf(<ServerItem>[
+          _ep(1, 1, played: true, position: halfway),
+        ]),
+        isNull,
+      );
+      expect(resumingEpisodeOf(const <ServerItem>[]), isNull);
+    });
+  });
+
   test('opens on the season holding a part-watched episode', () {
     final bySeason = <List<ServerItem>>[
       [_ep(0, 1)],

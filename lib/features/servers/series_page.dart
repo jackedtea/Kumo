@@ -239,6 +239,7 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
 
     final series = seriesDetailFrom(item, episodes, l10n);
     final bySeason = _episodesBySeason(episodes);
+    final resumingId = resumingEpisodeOf(episodes)?.id;
 
     // The seasons are grouped out of the episode list, so until that request
     // lands there are no season tabs to draw — a spinner says the episodes
@@ -450,6 +451,8 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                             selecting: _selecting,
                             selected:
                                 source != null && _selected.contains(source.id),
+                            resuming:
+                                source != null && source.id == resumingId,
                             onToggle: source == null
                                 ? null
                                 : () => _toggle(source.id),
@@ -593,6 +596,16 @@ int initialSeasonIndex(List<List<ServerItem>> bySeason) {
   return unwatched >= 0 ? unwatched : firstNumbered;
 }
 
+/// The part-watched episode Play would resume, or null when none is part
+/// way through — a series not started, or one between episodes, has no place
+/// to mark.
+@visibleForTesting
+ServerItem? resumingEpisodeOf(List<ServerItem> episodes) {
+  final next = nextEpisodeOf(episodes);
+  if (next == null || next.played) return null;
+  return (next.position ?? Duration.zero) > Duration.zero ? next : null;
+}
+
 /// "S1E3 · The Long Night · 41m left" — the line under Play.
 String? nextEpisodeCaption(ServerItem? episode, AppLocalizations l10n) {
   if (episode == null) return null;
@@ -663,10 +676,16 @@ class _EpisodeRow extends StatefulWidget {
     this.artUrl,
     this.selecting = false,
     this.selected = false,
+    this.resuming = false,
     this.onToggle,
   });
 
   final Episode episode;
+
+  /// The part-watched episode Play would resume: drawn tinted, its title in
+  /// the primary colour, so the place the viewer left off is found at a
+  /// glance in a long season.
+  final bool resuming;
 
   /// Whether the list is in multi-select, where every tap picks.
   final bool selecting;
@@ -711,8 +730,15 @@ class _EpisodeRowState extends State<_EpisodeRow> {
     final selecting = widget.selecting;
     final toggle = widget.onToggle;
 
+    // A pick outranks the resume tint while selecting.
+    final background = widget.selected
+        ? scheme.secondaryContainer
+        : widget.resuming
+        ? scheme.primaryContainer.withValues(alpha: 0.45)
+        : null;
+
     return Ink(
-      color: widget.selected ? scheme.secondaryContainer : null,
+      color: background,
       child: InkWell(
         onTap: selecting ? toggle : widget.onTap,
         // The same menu as the ⋮ at the end of the row, for a thumb that is
@@ -754,7 +780,9 @@ class _EpisodeRowState extends State<_EpisodeRow> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.texts.titleSmall?.copyWith(
-                          color: scheme.onSurface,
+                          color: widget.resuming
+                              ? scheme.primary
+                              : scheme.onSurface,
                         ),
                       ),
                       SizedBox(height: spacing.xs / 2),
