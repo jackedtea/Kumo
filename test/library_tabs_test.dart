@@ -146,6 +146,42 @@ class _RecordingServer extends _FakeServer {
   }
 }
 
+/// Counts how often the grid and the Collections tab ask the server.
+class _CountingServer extends _FakeServer {
+  _CountingServer();
+
+  int itemRequests = 0;
+  int collectionRequests = 0;
+
+  @override
+  Future<List<ServerItem>> items(
+    String viewId, {
+    int startIndex = 0,
+    int limit = 100,
+    ServerSort sort = ServerSort.name,
+    SortOrder? order,
+    LibraryFilter filter = LibraryFilter.none,
+    bool groupCollections = false,
+  }) {
+    itemRequests++;
+    return super.items(
+      viewId,
+      startIndex: startIndex,
+      limit: limit,
+      sort: sort,
+      order: order,
+      filter: filter,
+      groupCollections: groupCollections,
+    );
+  }
+
+  @override
+  Future<List<ServerItem>> collections(String viewId) {
+    collectionRequests++;
+    return super.collections(viewId);
+  }
+}
+
 /// Stands the library screen up against [server] and opens [viewId].
 Future<void> pumpLibrary(
   WidgetTester tester, {
@@ -435,6 +471,36 @@ void main() {
         find.text('Nothing in this library is filed under a genre.'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('pull to refresh', () {
+    testWidgets('pulling the grid asks the server again', (tester) async {
+      final server = _CountingServer();
+      await pumpLibrary(tester, server: server);
+      final before = server.itemRequests;
+
+      await tester.fling(find.text('Arrival'), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+
+      expect(server.itemRequests, greaterThan(before));
+    });
+
+    testWidgets('another tab pulls too', (tester) async {
+      final server = _CountingServer();
+      await pumpLibrary(tester, server: server);
+      await tester.tap(find.text('Collections'));
+      await tester.pumpAndSettle();
+      final before = server.collectionRequests;
+
+      await tester.fling(
+        find.text('The Villeneuve set'),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(server.collectionRequests, greaterThan(before));
     });
   });
 }

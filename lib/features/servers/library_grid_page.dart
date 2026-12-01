@@ -323,53 +323,60 @@ class _LibraryGridPageState extends ConsumerState<LibraryGridPage>
       // still draws as a library — chips, count strip, empty grid — because a
       // screen that looks nothing like the one it is supposed to be reads as
       // a failure rather than as an empty library.
-      body: viewId == null
-          ? _mainTab(null)
-          : switch (widget.browse) {
-              LibraryBrowse.playlist => _PlaylistItems(playlistId: viewId),
-              LibraryBrowse.collection => _mainTab(viewId),
-              LibraryBrowse.musicAlbums => _musicTab(
-                viewId,
-                MusicListing.albums,
-              ),
-              LibraryBrowse.library => TabBarView(
-                controller: _tabs,
-                children: <Widget>[
-                  for (final _LibraryTab tab in _shown)
-                    switch (tab) {
-                      _LibraryTab.browse => _mainTab(viewId),
-                      _LibraryTab.albums => _musicTab(
-                        viewId,
-                        MusicListing.albums,
-                      ),
-                      _LibraryTab.artists => _musicTab(
-                        viewId,
-                        MusicListing.artists,
-                      ),
-                      _LibraryTab.songs => _musicTab(
-                        viewId,
-                        MusicListing.tracks,
-                      ),
-                      _LibraryTab.suggestions =>
-                        _collectionKind() == 'books'
-                            ? _BookSuggestionsTab(viewId: viewId)
-                            : _SuggestionsTab(
-                                viewId: viewId,
-                                kind: _collectionKind(),
-                              ),
-                      _LibraryTab.upcoming => _UpcomingTab(viewId: viewId),
-                      _LibraryTab.genres => _GenresTab(
-                        viewId: viewId,
-                        music: _collectionKind() == 'music',
-                      ),
-                      _LibraryTab.collections => _CollectionsTab(
-                        viewId: viewId,
-                      ),
-                      _LibraryTab.playlists => const _PlaylistsTab(),
-                    },
-                ],
-              ),
-            },
+      body: RefreshIndicator(
+        onRefresh: () => refreshLibraries(ref),
+        // Any vertical list in the body, whatever tab holds it: the tabs sit
+        // inside a horizontal TabBarView, so their lists are never depth 0,
+        // and a horizontal shelf inside Suggestions must not pull.
+        notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+        child: viewId == null
+            ? _mainTab(null)
+            : switch (widget.browse) {
+                LibraryBrowse.playlist => _PlaylistItems(playlistId: viewId),
+                LibraryBrowse.collection => _mainTab(viewId),
+                LibraryBrowse.musicAlbums => _musicTab(
+                  viewId,
+                  MusicListing.albums,
+                ),
+                LibraryBrowse.library => TabBarView(
+                  controller: _tabs,
+                  children: <Widget>[
+                    for (final _LibraryTab tab in _shown)
+                      switch (tab) {
+                        _LibraryTab.browse => _mainTab(viewId),
+                        _LibraryTab.albums => _musicTab(
+                          viewId,
+                          MusicListing.albums,
+                        ),
+                        _LibraryTab.artists => _musicTab(
+                          viewId,
+                          MusicListing.artists,
+                        ),
+                        _LibraryTab.songs => _musicTab(
+                          viewId,
+                          MusicListing.tracks,
+                        ),
+                        _LibraryTab.suggestions =>
+                          _collectionKind() == 'books'
+                              ? _BookSuggestionsTab(viewId: viewId)
+                              : _SuggestionsTab(
+                                  viewId: viewId,
+                                  kind: _collectionKind(),
+                                ),
+                        _LibraryTab.upcoming => _UpcomingTab(viewId: viewId),
+                        _LibraryTab.genres => _GenresTab(
+                          viewId: viewId,
+                          music: _collectionKind() == 'music',
+                        ),
+                        _LibraryTab.collections => _CollectionsTab(
+                          viewId: viewId,
+                        ),
+                        _LibraryTab.playlists => const _PlaylistsTab(),
+                      },
+                  ],
+                ),
+              },
+      ),
     );
   }
 
@@ -934,6 +941,7 @@ class _UpcomingTab extends ConsumerWidget {
     if (undated.isNotEmpty) byDay[l10n.upcomingUndated] = undated;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.only(bottom: spacing.xl + context.systemBottomInset),
       children: <Widget>[
         for (final MapEntry<String, List<ServerItem>> day
@@ -1004,6 +1012,7 @@ class _GenresTab extends ConsumerWidget {
     final gutter = spacing.screenHorizontal(context.windowSize);
 
     return GridView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         gutter,
         spacing.md,
@@ -1122,6 +1131,7 @@ class _SuggestionsTab extends ConsumerWidget {
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.only(
         top: spacing.md,
         bottom: spacing.xl + context.systemBottomInset,
@@ -1181,6 +1191,7 @@ class _BookSuggestionsTab extends ConsumerWidget {
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.only(
         top: spacing.md,
         bottom: spacing.xl + context.systemBottomInset,
@@ -1480,6 +1491,7 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
         final posterHeight = posterWidth * 3 / 2;
 
         return GridView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
           controller: _scroll,
           padding: EdgeInsets.fromLTRB(
             gutter,
@@ -1521,17 +1533,19 @@ class _PosterGridState extends ConsumerState<PosterGrid> {
             // Long press on a touch screen, right click with a mouse. The
             // tile's own InkWell has no long-press handler, so this one wins
             // that gesture while taps still reach the tile.
-            return keyed(GestureDetector(
-              onLongPressStart: (d) => _openMenu(item, d.globalPosition),
-              onSecondaryTapUp: (d) => _openMenu(item, d.globalPosition),
-              child: _selecting
-                  ? _SelectableTile(
-                      selected: _selected.contains(item.id),
-                      inset: spacing.hitInset,
-                      child: tile,
-                    )
-                  : tile,
-            ));
+            return keyed(
+              GestureDetector(
+                onLongPressStart: (d) => _openMenu(item, d.globalPosition),
+                onSecondaryTapUp: (d) => _openMenu(item, d.globalPosition),
+                child: _selecting
+                    ? _SelectableTile(
+                        selected: _selected.contains(item.id),
+                        inset: spacing.hitInset,
+                        child: tile,
+                      )
+                    : tile,
+              ),
+            );
           },
         );
       },
@@ -1642,16 +1656,28 @@ class _EmptyNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: context.spacing.screenHorizontal(context.windowSize),
-        ),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: context.texts.bodyMedium?.copyWith(
-            color: context.colors.onSurfaceVariant,
+    // A scrollable the height of the tab, so pull to refresh reaches an
+    // empty tab too: a sentence in a Center cannot be pulled.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: context.spacing.screenHorizontal(
+                  context.windowSize,
+                ),
+              ),
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: context.texts.bodyMedium?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+            ),
           ),
         ),
       ),

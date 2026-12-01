@@ -1306,7 +1306,7 @@ Future<void> refreshHome(WidgetRef ref) async {
 /// Whole families rather than the one query on screen: the sort or filter
 /// just left would otherwise come back as it was the last time it was
 /// fetched, which is exactly what someone pressing Refresh does not want.
-void refreshLibraries(WidgetRef ref) {
+Future<void> refreshLibraries(WidgetRef ref) async {
   ref.invalidate(serverViewsProvider);
   ref.invalidate(libraryItemsProvider);
   ref.invalidate(libraryItemCountProvider);
@@ -1325,4 +1325,7 @@ void refreshLibraries(WidgetRef ref) {
   ref.invalidate(playlistItemsProvider);
   ref.invalidate(musicPageProvider);
   ref.invalidate(musicItemCountProvider);
+  // Held until the library list is back, so a pull's spinner means "asking";
+  // each tab then draws its own loading as its query comes in.
+  await ref.read(serverViewsProvider.future);
 }

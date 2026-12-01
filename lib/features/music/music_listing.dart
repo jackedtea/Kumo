@@ -158,14 +158,26 @@ class _MusicListingViewState extends ConsumerState<MusicListingView>
 
     if (items.isEmpty) {
       if (loading) return const Center(child: CircularProgressIndicator());
-      return MusicNote(
-        text: failed
-            ? l10n.musicLoadFailed
-            : switch (widget.listing) {
-                MusicListing.albums => l10n.noAlbums,
-                MusicListing.artists => l10n.noArtists,
-                MusicListing.tracks => l10n.noSongs,
-              },
+      // Scrollable the height of the tab, so an empty listing can still be
+      // pulled to refresh.
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: MusicNote(
+                text: failed
+                    ? l10n.musicLoadFailed
+                    : switch (widget.listing) {
+                        MusicListing.albums => l10n.noAlbums,
+                        MusicListing.artists => l10n.noArtists,
+                        MusicListing.tracks => l10n.noSongs,
+                      },
+              ),
+            ),
+          ),
+        ),
       );
     }
 
@@ -191,6 +203,8 @@ class _MusicListingViewState extends ConsumerState<MusicListingView>
       child: LayoutBuilder(
         builder: (context, constraints) => CustomScrollView(
           controller: _scroll,
+          // Pullable even when the listing is shorter than the tab.
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: <Widget>[
             widget.listing == MusicListing.tracks
                 ? _songs(items)
