@@ -5,7 +5,6 @@
 
 import 'package:flutter/material.dart';
 
-
 /// What a row in a folder listing is.
 enum BrowseEntryKind { folder, video, subtitle, other }
 
@@ -46,10 +45,7 @@ class BrowseEntry {
 /// One directory's worth of rows, plus where they came from.
 @immutable
 class BrowseListing {
-  const BrowseListing({
-    required this.path,
-    required this.entries,
-  });
+  const BrowseListing({required this.path, required this.entries});
 
   /// Path that was listed, normalised by the driver.
   final String path;
@@ -59,10 +55,8 @@ class BrowseListing {
   int get folderCount => entries.where((e) => e.isFolder).length;
   int get fileCount => entries.length - folderCount;
 
-  int get totalBytes => entries.fold<int>(
-        0,
-        (sum, e) => sum + (e.sizeBytes ?? 0),
-      );
+  int get totalBytes =>
+      entries.fold<int>(0, (sum, e) => sum + (e.sizeBytes ?? 0));
 }
 
 /// A poster-shaped item in a library grid or a "recently added" shelf.
@@ -180,6 +174,8 @@ class Episode {
     required this.title,
     required this.description,
     required this.meta,
+    this.runtime = '',
+    this.airDate,
     this.progress = 0,
     this.watched = false,
   });
@@ -188,8 +184,16 @@ class Episode {
   final String title;
   final String description;
 
-  /// "48m · watched" / "44m · 12m left" / "46m · new".
+  /// "watched" / "12m left" / "new" — the watch state alone; the length and
+  /// the air date are drawn as badges of their own.
   final String meta;
+
+  /// "48m", or empty where the server states no runtime.
+  final String runtime;
+
+  /// When the episode first aired, local time; null where the server did not
+  /// say.
+  final DateTime? airDate;
 
   /// 0..1. Zero draws no bar at all — an unwatched episode has no progress.
   final double progress;
@@ -221,4 +225,3 @@ class SeriesDetail {
 
   final List<Season> seasons;
 }
-

@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/tokens.dart';
 import '../../core/models/library_models.dart';
@@ -384,8 +385,30 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                   controller: tabs,
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
-                  indicatorWeight: 3,
+                  // Pills rather than an underline: the chosen season is a
+                  // filled stadium in the ink colour, the rest plain words.
+                  // The pill is drawn over the tab's own padded box (label
+                  // size), inset vertically so it sits inside the 48dp row.
                   indicatorSize: TabBarIndicatorSize.label,
+                  indicatorPadding: EdgeInsets.symmetric(vertical: spacing.sm),
+                  indicator: ShapeDecoration(
+                    shape: const StadiumBorder(),
+                    color: scheme.onSurface,
+                  ),
+                  dividerHeight: 0,
+                  labelColor: scheme.surface,
+                  unselectedLabelColor: scheme.onSurfaceVariant,
+                  labelStyle: context.texts.titleSmall,
+                  unselectedLabelStyle: context.texts.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w400,
+                  ),
+                  splashBorderRadius: BorderRadius.circular(999),
+                  // Lines the first pill's words up with the screen's margin.
+                  padding: EdgeInsets.symmetric(
+                    horizontal:
+                        spacing.screenHorizontal(context.windowSize) -
+                        _SeasonTab.inset,
+                  ),
                   // The padding moves into each tab, so a season's long press
                   // covers the whole tab rather than the words alone.
                   labelPadding: EdgeInsets.zero,
@@ -451,8 +474,7 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                             selecting: _selecting,
                             selected:
                                 source != null && _selected.contains(source.id),
-                            resuming:
-                                source != null && source.id == resumingId,
+                            resuming: source != null && source.id == resumingId,
                             onToggle: source == null
                                 ? null
                                 : () => _toggle(source.id),
@@ -638,6 +660,9 @@ List<List<ServerItem>> _episodesBySeason(List<ServerItem> episodes) {
 class _SeasonTab extends StatelessWidget {
   const _SeasonTab({super.key, required this.label, this.onMenu});
 
+  /// Space either side of the words, inside the pill.
+  static const double inset = 16;
+
   final String label;
 
   /// Opens the menu at a global position; null for a tab with no menu.
@@ -649,7 +674,7 @@ class _SeasonTab extends StatelessWidget {
     final child = SizedBox(
       height: kTextTabBarHeight,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: inset),
         child: Center(child: Text(label, softWrap: false)),
       ),
     );
@@ -794,23 +819,41 @@ class _EpisodeRowState extends State<_EpisodeRow> {
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
-                      SizedBox(height: spacing.xs),
-                      Row(
+                      SizedBox(height: spacing.sm),
+                      // Length and air date as badges, then the watch state
+                      // in words. A Wrap, so a narrow row or a large text
+                      // scale drops the tail to a second line rather than
+                      // clipping it.
+                      Wrap(
+                        spacing: spacing.xs,
+                        runSpacing: spacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
-                          Flexible(
-                            child: Text(
-                              episode.meta,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.texts.bodySmall?.copyWith(
-                                color: scheme.outline,
+                          if (episode.runtime.isNotEmpty)
+                            _MetaBadge(
+                              icon: Icons.schedule_rounded,
+                              label: episode.runtime,
+                            ),
+                          if (episode.airDate case final DateTime aired)
+                            _MetaBadge(
+                              icon: Icons.calendar_today_rounded,
+                              label: DateFormat.yMMMd(
+                                Localizations.localeOf(context).toString(),
+                              ).format(aired),
+                            ),
+                          if (episode.meta.isNotEmpty)
+                            Padding(
+                              padding: EdgeInsets.only(left: spacing.xs / 2),
+                              child: Text(
+                                episode.meta,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.texts.bodySmall?.copyWith(
+                                  color: scheme.outline,
+                                ),
                               ),
                             ),
-                          ),
-                          if (item != null) ...<Widget>[
-                            SizedBox(width: spacing.sm),
-                            DownloadBadge(itemId: item.id),
-                          ],
+                          if (item != null) DownloadBadge(itemId: item.id),
                         ],
                       ),
                     ],
@@ -836,6 +879,44 @@ class _EpisodeRowState extends State<_EpisodeRow> {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small tonal pill on an episode row: its length, its air date.
+class _MetaBadge extends StatelessWidget {
+  const _MetaBadge({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.spacing;
+    final scheme = context.colors;
+    final style = context.texts.labelSmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: const StadiumBorder(),
+        color: scheme.surfaceContainerHighest,
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: spacing.sm,
+          vertical: spacing.xs / 2,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 12, color: scheme.onSurfaceVariant),
+            SizedBox(width: spacing.xs),
+            Text(label, maxLines: 1, style: style),
+          ],
         ),
       ),
     );
@@ -969,4 +1050,3 @@ class _SeriesInfo extends StatelessWidget {
     );
   }
 }
-

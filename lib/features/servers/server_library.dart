@@ -1200,14 +1200,15 @@ Episode episodeFrom(ServerItem item, AppLocalizations l10n) {
     number: item.episodeNumber ?? 0,
     title: item.title,
     description: item.overview ?? '',
+    runtime: runtime == null ? '' : durationLabel(runtime),
+    airDate: item.premiereDate?.toLocal(),
     meta: <String>[
-      if (runtime != null) durationLabel(runtime),
       if (item.played)
         l10n.watched
       else if (fraction > 0)
         remainingLabel(item, l10n)
       else
-        // "new", not "Unwatched": this sits in an episode's meta line after
+        // "new", not "Unwatched": this sits in an episode's meta line beside
         // its runtime, where the filter chip's wording would read oddly.
         l10n.episodeNew,
     ].where((s) => s.isNotEmpty).join(' · '),
