@@ -386,32 +386,36 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   // Pills rather than an underline: the chosen season is a
-                  // filled stadium in the ink colour, the rest plain words.
+                  // filled stadium in the primary colour, the rest plain words.
                   // The pill is drawn over the tab's own padded box (label
                   // size), inset vertically so it sits inside the 48dp row.
                   indicatorSize: TabBarIndicatorSize.label,
                   indicatorPadding: EdgeInsets.symmetric(vertical: spacing.sm),
                   indicator: ShapeDecoration(
                     shape: const StadiumBorder(),
-                    color: scheme.onSurface,
+                    color: scheme.primary,
                   ),
                   dividerHeight: 0,
-                  labelColor: scheme.surface,
+                  labelColor: scheme.onPrimary,
                   unselectedLabelColor: scheme.onSurfaceVariant,
                   labelStyle: context.texts.titleSmall,
                   unselectedLabelStyle: context.texts.titleSmall?.copyWith(
                     fontWeight: FontWeight.w400,
                   ),
                   splashBorderRadius: BorderRadius.circular(999),
-                  // Lines the first pill's words up with the screen's margin.
+                  // The first pill's edge on the screen's margin, level with
+                  // the episode stills below it.
                   padding: EdgeInsets.symmetric(
                     horizontal:
                         spacing.screenHorizontal(context.windowSize) -
-                        _SeasonTab.inset,
+                        spacing.xs / 2,
                   ),
-                  // The padding moves into each tab, so a season's long press
-                  // covers the whole tab rather than the words alone.
-                  labelPadding: EdgeInsets.zero,
+                  // Most of the padding is inside each tab, so a season's
+                  // long press covers the whole pill rather than the words
+                  // alone; this is only the gap between two pills.
+                  labelPadding: EdgeInsets.symmetric(
+                    horizontal: spacing.xs / 2,
+                  ),
                   tabs: <Widget>[
                     for (final (int i, Season s) in series.seasons.indexed)
                       _SeasonTab(
@@ -430,6 +434,7 @@ class _SeriesPageState extends ConsumerState<SeriesPage>
                 ),
                 background: scheme.surface,
                 divider: context.semantic.divider,
+                margin: EdgeInsets.symmetric(vertical: spacing.xs),
               ),
             ),
         ],
@@ -549,17 +554,26 @@ String _yearRange(ServerItem item) {
 /// directly below the collapsed toolbar, which is what keeps them clear of
 /// the status bar.
 class _TabBarHeader extends SliverPersistentHeaderDelegate {
-  _TabBarHeader(this.tabBar, {required this.background, required this.divider});
+  _TabBarHeader(
+    this.tabBar, {
+    required this.background,
+    required this.divider,
+    this.margin = EdgeInsets.zero,
+  });
 
   final TabBar tabBar;
   final Color background;
   final Color divider;
 
-  @override
-  double get minExtent => tabBar.preferredSize.height;
+  /// Room above and below the bar, so the pills do not sit against the
+  /// header above or the first episode below.
+  final EdgeInsets margin;
 
   @override
-  double get maxExtent => tabBar.preferredSize.height;
+  double get minExtent => tabBar.preferredSize.height + margin.vertical;
+
+  @override
+  double get maxExtent => minExtent;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
@@ -570,12 +584,13 @@ class _TabBarHeader extends SliverPersistentHeaderDelegate {
         // that the tabs are now holding still.
         border: overlaps ? Border(bottom: BorderSide(color: divider)) : null,
       ),
-      child: tabBar,
+      child: Padding(padding: margin, child: tabBar),
     );
   }
 
   @override
   bool shouldRebuild(_TabBarHeader old) =>
+      old.margin != margin ||
       old.tabBar != tabBar ||
       old.background != background ||
       old.divider != divider;
