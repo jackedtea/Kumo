@@ -432,10 +432,16 @@ class _TitleLogo extends StatelessWidget {
         child: CachedNetworkImage(
           imageUrl: source.toString(),
           fadeInDuration: const Duration(milliseconds: 180),
-          // The title written out until the logo lands: a slow or stalled
-          // request must not leave the header without a name. A logo
-          // already in the cache skips this.
-          placeholder: (_, _) => fallback,
+          // Nothing fades out under the logo: a placeholder cross-fading
+          // with it drew the two on top of each other.
+          fadeOutDuration: Duration.zero,
+          // Blank room, not the title, while the logo is on its way: the
+          // title written out and then swapped for the logo a second later
+          // read as a flicker, the two overlapping mid-swap. The room is the
+          // logo's height cap, so the facts below barely move when it lands.
+          // A logo already in the cache skips this; one that fails writes
+          // the title out.
+          placeholder: (_, _) => SizedBox(height: maxHeight),
           errorWidget: (_, _, _) => fallback,
           imageBuilder: (context, image) {
             Widget picture(Color? tint) => Image(
